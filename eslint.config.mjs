@@ -30,7 +30,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/passenger/**/*.tsx', 'apps/driver/**/*.tsx', 'apps/admin/**/*.tsx', 'packages/ui/**/*.tsx'],
+    files: [
+      'apps/passenger/**/*.tsx',
+      'apps/driver/**/*.tsx',
+      'apps/admin/**/*.tsx',
+      'packages/ui/**/*.tsx',
+    ],
     plugins: { 'react-hooks': reactHooks },
     rules: reactHooks.configs.recommended.rules,
     languageOptions: {
