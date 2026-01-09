@@ -33,6 +33,12 @@ importers:
         specifier: 8.50.1
         version: 8.50.1(eslint@9.39.2)(typescript@5.9.3)
 
+  packages/design-tokens:
+    devDependencies:
+      vitest:
+        specifier: 4.0.16
+        version: 4.0.16
+
   packages/schemas:
     dependencies:
       '@cab/types':
