@@ -14,3 +14,4 @@ ios
 android
 *.log
 .DS_Store
+packages/database/src/generated
