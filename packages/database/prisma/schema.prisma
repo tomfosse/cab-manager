@@ -1,0 +1,686 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  moduleFormat    = "cjs"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  extensions = [postgis]
+}
+
+enum Role {
+  PASSENGER
+  DRIVER
+  OPERATOR
+  MANAGER
+  ACCOUNTANT
+  COOP_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  DELETED
+}
+
+enum OtpChannel {
+  EMAIL
+  SMS
+}
+
+enum DriverAvailability {
+  OFFLINE
+  AVAILABLE
+  PAUSED
+  BUSY
+}
+
+enum DossierStatus {
+  INCOMPLETE
+  IN_REVIEW
+  APPROVED
+  SUSPENDED
+}
+
+enum DocumentType {
+  IDENTITY
+  DRIVING_LICENCE
+  TAXI_CARD
+  PARKING_PERMIT
+  INSURANCE
+  REGISTRATION
+  COMPANY_PROOF
+}
+
+enum DocumentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+enum VehicleCategoryCode {
+  standard
+  comfort
+  electric
+  xl
+  access
+  family
+  pet
+}
+
+enum Equipment {
+  wheelchair_ramp
+  child_seat
+  booster_seat
+  pet_friendly
+  large_trunk
+  electric
+}
+
+enum BookingChannel {
+  APP
+  WEB
+  PHONE
+}
+
+enum RideStatus {
+  REQUESTED
+  SCHEDULED
+  SEARCHING
+  ACCEPTED
+  DRIVER_EN_ROUTE
+  DRIVER_ARRIVED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_DRIVER
+  NO_SHOW
+  INTERRUPTED
+}
+
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+  WITHDRAWN
+}
+
+enum PaymentMethod {
+  CARD
+  WALLET
+  CASH
+  DRIVER_TERMINAL
+}
+
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+  CANCELLED
+}
+
+enum LedgerDirection {
+  DEBIT
+  CREDIT
+}
+
+enum PayoutStatus {
+  PLANNED
+  SENT
+  PAID
+  FAILED
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum TicketKind {
+  QUESTION
+  LOST_ITEM
+  RIDE_ISSUE
+  PAYMENT
+  SAFETY
+  DISPATCH_CONTEST
+}
+
+model Cooperative {
+  id            String    @id @default(cuid())
+  slug          String    @unique
+  name          String
+  city          String
+  timeZone      String    @default("Europe/Paris")
+  supportPhone  String?
+  centerLat     Float
+  centerLng     Float
+  serviceArea   Json
+  settings      Json      @default("{}")
+  isDemo        Boolean   @default(false)
+  demoExpiresAt DateTime?
+  createdAt     DateTime  @default(now())
+
+  memberships   Membership[]
+  drivers       Driver[]
+  vehicles      Vehicle[]
+  categories    VehicleCategory[]
+  tariffRules   TariffRule[]
+  policies      DispatchPolicy[]
+  bookings      Booking[]
+  estimates     FareEstimate[]
+  payments      Payment[]
+  ledgerEntries LedgerEntry[]
+  payouts       Payout[]
+  tickets       SupportTicket[]
+  auditLogs     AuditLog[]
+
+  @@index([isDemo, demoExpiresAt])
+}
+
+model User {
+  id          String     @id @default(cuid())
+  email       String?    @unique
+  phone       String?    @unique
+  displayName String?
+  locale      String     @default("fr")
+  status      UserStatus @default(ACTIVE)
+  createdAt   DateTime   @default(now())
+  deletedAt   DateTime?
+
+  sessions    Session[]
+  memberships Membership[]
+  driver      Driver[]
+  bookings    Booking[]     @relation("PassengerBookings")
+  created     Booking[]     @relation("CreatedBookings")
+  pushTokens  PushToken[]
+  tickets     SupportTicket[]
+}
+
+model Session {
+  id               String    @id @default(cuid())
+  userId           String
+  tokenHash        String    @unique
+  refreshHash      String    @unique
+  expiresAt        DateTime
+  refreshExpiresAt DateTime
+  revokedAt        DateTime?
+  userAgent        String?
+  createdAt        DateTime  @default(now())
+  lastUsedAt       DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model OtpChallenge {
+  id          String     @id @default(cuid())
+  channel     OtpChannel
+  destination String
+  codeHash    String
+  attempts    Int        @default(0)
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime   @default(now())
+
+  @@index([destination, createdAt])
+}
+
+model Membership {
+  id            String   @id @default(cuid())
+  userId        String
+  cooperativeId String
+  roles         Role[]
+  preferences   Json     @default("{}")
+  createdAt     DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cooperative Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, cooperativeId])
+  @@index([cooperativeId])
+}
+
+model Driver {
+  id             String             @id @default(cuid())
+  cooperativeId  String
+  userId         String
+  firstName      String
+  lastName       String
+  photoUrl       String?
+  dossierStatus  DossierStatus      @default(INCOMPLETE)
+  availability   DriverAvailability @default(OFFLINE)
+  availableSince DateTime?
+  lastRideEndedAt DateTime?
+  ratingTotal    Int                @default(0)
+  ratingCount    Int                @default(0)
+  lastLat        Float?
+  lastLng        Float?
+  lastHeading    Float?
+  lastAccuracy   Float?
+  lastSeenAt     DateTime?
+  position       Unsupported("geography(Point, 4326)")?
+  isSimulated    Boolean            @default(false)
+  createdAt      DateTime           @default(now())
+
+  cooperative Cooperative      @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vehicles    Vehicle[]
+  documents   DriverDocument[]
+  offers      DispatchOffer[]
+  rides       Ride[]
+  locations   DriverLocation[]
+  payouts     Payout[]
+
+  @@unique([cooperativeId, userId])
+  @@index([cooperativeId, availability, dossierStatus])
+}
+
+model Vehicle {
+  id            String      @id @default(cuid())
+  cooperativeId String
+  driverId      String?
+  plate         String
+  model         String
+  color         String
+  seats         Int
+  equipment     Equipment[]
+  comfort       Boolean     @default(false)
+  assetKey      String?
+  active        Boolean     @default(true)
+  createdAt     DateTime    @default(now())
+
+  cooperative Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  driver      Driver?     @relation(fields: [driverId], references: [id], onDelete: SetNull)
+  rides       Ride[]
+
+  @@unique([cooperativeId, plate])
+}
+
+model VehicleCategory {
+  id            String              @id @default(cuid())
+  cooperativeId String
+  code          VehicleCategoryCode
+  name          String
+  tagline       String
+  sortOrder     Int
+  enabled       Boolean             @default(true)
+
+  cooperative Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+
+  @@unique([cooperativeId, code])
+}
+
+model DriverDocument {
+  id           String         @id @default(cuid())
+  driverId     String
+  type         DocumentType
+  status       DocumentStatus @default(PENDING)
+  storageKey   String
+  fileName     String
+  mimeType     String
+  expiresAt    DateTime?
+  reviewedById String?
+  reviewedAt   DateTime?
+  note         String?
+  createdAt    DateTime       @default(now())
+
+  driver Driver @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([driverId, type])
+  @@index([expiresAt])
+}
+
+model DriverLocation {
+  id         String   @id @default(cuid())
+  driverId   String
+  bookingId  String?
+  lat        Float
+  lng        Float
+  heading    Float?
+  accuracy   Float
+  recordedAt DateTime
+
+  driver Driver @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([driverId, recordedAt])
+  @@index([recordedAt])
+}
+
+model TariffRule {
+  id                 String    @id @default(cuid())
+  cooperativeId      String
+  version            String
+  label              String
+  source             String
+  effectiveFrom      DateTime
+  effectiveTo        DateTime?
+  pickupCents        Int
+  perKmDayCents      Int
+  perKmNightCents    Int
+  perHourSlowCents   Int
+  minimumCents       Int
+  nightStartsMinutes Int
+  nightEndsMinutes   Int
+  createdAt          DateTime  @default(now())
+
+  cooperative Cooperative    @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  estimates   FareEstimate[]
+
+  @@unique([cooperativeId, version])
+  @@index([cooperativeId, effectiveFrom])
+}
+
+model FareEstimate {
+  id              String   @id @default(cuid())
+  cooperativeId   String
+  userId          String?
+  tariffRuleId    String
+  pickup          Json
+  dropoff         Json
+  stops           Json
+  passengers      Int
+  scheduledAt     DateTime?
+  distanceMeters  Int
+  durationSeconds Int
+  route           Json
+  categories      Json
+  expiresAt       DateTime
+  createdAt       DateTime @default(now())
+
+  cooperative Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  tariffRule  TariffRule  @relation(fields: [tariffRuleId], references: [id])
+  bookings    Booking[]
+}
+
+model Booking {
+  id              String              @id @default(cuid())
+  cooperativeId   String
+  reference       String
+  passengerId     String?
+  createdById     String
+  customerName    String?
+  customerPhone   String?
+  channel         BookingChannel
+  status          RideStatus          @default(REQUESTED)
+  category        VehicleCategoryCode
+  passengers      Int
+  needs           Equipment[]
+  pickup          Json
+  pickupLat       Float
+  pickupLng       Float
+  dropoff         Json
+  stops           Json                @default("[]")
+  pickupNote      String?
+  scheduledAt     DateTime?
+  estimateId      String?
+  distanceMeters  Int
+  durationSeconds Int
+  route           Json
+  fareMinCents    Int
+  fareMaxCents    Int
+  paymentMethod   PaymentMethod
+  idempotencyKey  String
+  dispatchRound   Int                 @default(0)
+  cancelReason    String?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  cooperative Cooperative         @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  passenger   User?               @relation("PassengerBookings", fields: [passengerId], references: [id], onDelete: SetNull)
+  createdBy   User                @relation("CreatedBookings", fields: [createdById], references: [id])
+  estimate    FareEstimate?       @relation(fields: [estimateId], references: [id], onDelete: SetNull)
+  ride        Ride?
+  history     RideStatusHistory[]
+  offers      DispatchOffer[]
+  decisions   DispatchDecision[]
+  payments    Payment[]
+  review      Review?
+  tickets     SupportTicket[]
+
+  @@unique([cooperativeId, reference])
+  @@unique([createdById, idempotencyKey])
+  @@index([cooperativeId, status, createdAt])
+  @@index([passengerId, createdAt])
+}
+
+model Ride {
+  id             String    @id @default(cuid())
+  bookingId      String    @unique
+  driverId       String
+  vehicleId      String
+  pin            String
+  pinAttempts    Int       @default(0)
+  acceptedAt     DateTime  @default(now())
+  enRouteAt      DateTime?
+  arrivedAt      DateTime?
+  startedAt      DateTime?
+  endedAt        DateTime?
+  finalFareCents Int?
+  meterReference String?
+  active         Boolean   @default(true)
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  driver  Driver  @relation(fields: [driverId], references: [id])
+  vehicle Vehicle @relation(fields: [vehicleId], references: [id])
+
+  @@index([driverId, active])
+}
+
+model RideStatusHistory {
+  id          String      @id @default(cuid())
+  bookingId   String
+  fromStatus  RideStatus?
+  toStatus    RideStatus
+  actorUserId String?
+  reason      String?
+  createdAt   DateTime    @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId, createdAt])
+}
+
+model DispatchPolicy {
+  id                   String   @id @default(cuid())
+  cooperativeId        String
+  version              String
+  weights              Json
+  maxApproachSeconds   Int
+  offerTimeoutSeconds  Int
+  searchTimeoutSeconds Int
+  radiusMeters         Int
+  effectiveFrom        DateTime
+  createdAt            DateTime @default(now())
+
+  cooperative Cooperative        @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  decisions   DispatchDecision[]
+
+  @@unique([cooperativeId, version])
+}
+
+model DispatchOffer {
+  id          String      @id @default(cuid())
+  bookingId   String
+  driverId    String
+  round       Int
+  status      OfferStatus @default(PENDING)
+  score       Float
+  etaSeconds  Int
+  expiresAt   DateTime
+  respondedAt DateTime?
+  createdAt   DateTime    @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  driver  Driver  @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([driverId, status])
+  @@index([bookingId, status])
+}
+
+model DispatchDecision {
+  id             String   @id @default(cuid())
+  bookingId      String
+  policyId       String
+  round          Int
+  candidates     Json
+  chosenDriverId String?
+  reason         String
+  createdAt      DateTime @default(now())
+
+  booking Booking        @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  policy  DispatchPolicy @relation(fields: [policyId], references: [id])
+
+  @@index([bookingId, round])
+}
+
+model Payment {
+  id               String        @id @default(cuid())
+  cooperativeId    String
+  bookingId        String
+  provider         String
+  providerRef      String?       @unique
+  method           PaymentMethod
+  status           PaymentStatus @default(PENDING)
+  authorizedCents  Int           @default(0)
+  capturedCents    Int           @default(0)
+  refundedCents    Int           @default(0)
+  currency         String        @default("EUR")
+  idempotencyKey   String        @unique
+  failureReason    String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  cooperative Cooperative   @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  booking     Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  entries     LedgerEntry[]
+
+  @@index([bookingId])
+}
+
+model LedgerEntry {
+  id            String          @id @default(cuid())
+  cooperativeId String
+  paymentId     String?
+  driverId      String?
+  account       String
+  direction     LedgerDirection
+  amountCents   Int
+  kind          String
+  description   String
+  reference     String          @unique
+  createdAt     DateTime        @default(now())
+
+  cooperative Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  payment     Payment?    @relation(fields: [paymentId], references: [id])
+
+  @@index([cooperativeId, createdAt])
+  @@index([driverId, createdAt])
+}
+
+model Payout {
+  id            String       @id @default(cuid())
+  cooperativeId String
+  driverId      String
+  amountCents   Int
+  status        PayoutStatus @default(PLANNED)
+  periodStart   DateTime
+  periodEnd     DateTime
+  providerRef   String?
+  createdAt     DateTime     @default(now())
+
+  cooperative Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  driver      Driver      @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@index([driverId, periodEnd])
+}
+
+model WebhookEvent {
+  id          String    @id @default(cuid())
+  provider    String
+  externalId  String
+  type        String
+  payload     Json
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+
+  @@unique([provider, externalId])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  bookingId String   @unique
+  rating    Int
+  comment   String?
+  hidden    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+model PushToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  platform  String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String?
+  channel   String
+  template  String
+  status    String
+  reference String?
+  error     String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model SupportTicket {
+  id            String       @id @default(cuid())
+  cooperativeId String
+  bookingId     String?
+  userId        String?
+  kind          TicketKind
+  status        TicketStatus @default(OPEN)
+  subject       String
+  body          String
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  cooperative Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+  booking     Booking?    @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  user        User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([cooperativeId, status])
+}
+
+model AuditLog {
+  id            String   @id @default(cuid())
+  cooperativeId String?
+  actorUserId   String?
+  action        String
+  targetType    String
+  targetId      String
+  reason        String?
+  data          Json     @default("{}")
+  createdAt     DateTime @default(now())
+
+  cooperative Cooperative? @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
+
+  @@index([cooperativeId, createdAt])
+  @@index([targetType, targetId])
+}
