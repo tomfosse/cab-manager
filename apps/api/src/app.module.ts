@@ -1,0 +1,27 @@
+import { Module } from '@nestjs/common'
+import { APP_FILTER } from '@nestjs/core'
+import { LoggerModule } from 'nestjs-pino'
+import { CommonModule } from './common/common.module'
+import { ErrorFilter } from './common/error.filter'
+import { ConfigModule } from './config/config.module'
+import { DatabaseModule } from './database/database.module'
+import { HealthController } from './health/health.controller'
+
+@Module({
+  imports: [
+    ConfigModule,
+    CommonModule,
+    DatabaseModule,
+    LoggerModule.forRoot({
+      pinoHttp: {
+        level: process.env.NODE_ENV === 'test' ? 'silent' : 'info',
+        transport: process.env.NODE_ENV === 'development' ? { target: 'pino-pretty' } : undefined,
+        redact: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]'],
+        customProps: (request) => ({ correlationId: request.id }),
+      },
+    }),
+  ],
+  controllers: [HealthController],
+  providers: [{ provide: APP_FILTER, useClass: ErrorFilter }],
+})
+export class AppModule {}
