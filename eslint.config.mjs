@@ -30,6 +30,12 @@ export default tseslint.config(
     },
   },
   {
+    files: ['apps/api/**/*.ts'],
+    rules: {
+      '@typescript-eslint/consistent-type-imports': 'off',
+    },
+  },
+  {
     files: [
       'apps/passenger/**/*.tsx',
       'apps/driver/**/*.tsx',
