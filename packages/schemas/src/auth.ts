@@ -17,6 +17,7 @@ export const verifyOtpSchema = z.object({
   challengeId: z.string().min(1),
   code: z.string().regex(/^\d{6}$/),
   displayName: z.string().trim().min(1).max(80).optional(),
+  cooperative: z.string().trim().min(1).max(60).optional(),
 })
 
 export const refreshSchema = z.object({

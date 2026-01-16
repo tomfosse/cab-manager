@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common'
 import { APP_FILTER } from '@nestjs/core'
 import { LoggerModule } from 'nestjs-pino'
+import { AuthModule } from './auth/auth.module'
 import { CommonModule } from './common/common.module'
 import { ErrorFilter } from './common/error.filter'
 import { ConfigModule } from './config/config.module'
@@ -12,6 +13,7 @@ import { HealthController } from './health/health.controller'
     ConfigModule,
     CommonModule,
     DatabaseModule,
+    AuthModule,
     LoggerModule.forRoot({
       pinoHttp: {
         level: process.env.NODE_ENV === 'test' ? 'silent' : 'info',
