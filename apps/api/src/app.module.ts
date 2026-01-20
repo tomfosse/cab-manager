@@ -2,11 +2,16 @@ import { Module } from '@nestjs/common'
 import { APP_FILTER } from '@nestjs/core'
 import { LoggerModule } from 'nestjs-pino'
 import { AuthModule } from './auth/auth.module'
+import { BookingsModule } from './bookings/bookings.module'
 import { CommonModule } from './common/common.module'
 import { ErrorFilter } from './common/error.filter'
 import { ConfigModule } from './config/config.module'
+import { CooperativesModule } from './cooperatives/cooperatives.module'
 import { DatabaseModule } from './database/database.module'
+import { FleetModule } from './fleet/fleet.module'
 import { HealthController } from './health/health.controller'
+import { PricingModule } from './pricing/pricing.module'
+import { RoutingModule } from './routing/routing.module'
 
 @Module({
   imports: [
@@ -14,6 +19,11 @@ import { HealthController } from './health/health.controller'
     CommonModule,
     DatabaseModule,
     AuthModule,
+    RoutingModule,
+    PricingModule,
+    FleetModule,
+    CooperativesModule,
+    BookingsModule,
     LoggerModule.forRoot({
       pinoHttp: {
         level: process.env.NODE_ENV === 'test' ? 'silent' : 'info',
