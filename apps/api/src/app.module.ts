@@ -8,9 +8,12 @@ import { ErrorFilter } from './common/error.filter'
 import { ConfigModule } from './config/config.module'
 import { CooperativesModule } from './cooperatives/cooperatives.module'
 import { DatabaseModule } from './database/database.module'
+import { EventsModule } from './events/events.module'
 import { FleetModule } from './fleet/fleet.module'
 import { HealthController } from './health/health.controller'
+import { JobsModule } from './jobs/jobs.module'
 import { PricingModule } from './pricing/pricing.module'
+import { RealtimeModule } from './realtime/realtime.module'
 import { RoutingModule } from './routing/routing.module'
 
 @Module({
@@ -19,6 +22,9 @@ import { RoutingModule } from './routing/routing.module'
     CommonModule,
     DatabaseModule,
     AuthModule,
+    EventsModule,
+    JobsModule,
+    RealtimeModule,
     RoutingModule,
     PricingModule,
     FleetModule,
