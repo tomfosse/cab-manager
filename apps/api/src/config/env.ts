@@ -21,6 +21,7 @@ export const envSchema = z.object({
   APP_MODE: z.enum(['standard', 'demo']).default('standard'),
   DATABASE_URL: z.string().min(1),
   REDIS_URL: optional,
+  JOBS_DRIVER: z.enum(['bullmq', 'memory']).optional(),
   SESSION_SECRET: z.string().min(24),
   CORS_ORIGINS: list,
   PUBLIC_WEB_URL: z.string().default('http://localhost:8081'),
