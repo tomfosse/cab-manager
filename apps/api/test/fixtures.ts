@@ -2,6 +2,7 @@ import type { Role } from '@cab/types'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import request from 'supertest'
 import { OTP_SENDER, type LogOtpSender } from '../src/auth/otp-sender'
+import { Clock } from '../src/common/clock'
 import { PrismaService } from '../src/database/prisma.service'
 
 export const lyonArea = [
@@ -112,6 +113,7 @@ export async function createDriver(
     status?: 'APPROVED' | 'IN_REVIEW'
   },
 ) {
+  const now = app.get(Clock).now()
   const prisma = app.get(PrismaService).client
   const email = `${options.name.toLowerCase().replace(/\s+/g, '.')}@drivers.example.com`
   const user = await prisma.user.create({ data: { email, displayName: options.name } })
@@ -125,12 +127,12 @@ export async function createDriver(
       lastName,
       dossierStatus: options.status ?? 'APPROVED',
       availability: 'AVAILABLE',
-      availableSince: options.availableSince ?? new Date(Date.now() - 30 * 60_000),
+      availableSince: options.availableSince ?? new Date(now.getTime() - 30 * 60_000),
       lastLat: options.at.lat,
       lastLng: options.at.lng,
       lastHeading: 90,
       lastAccuracy: 10,
-      lastSeenAt: new Date(),
+      lastSeenAt: now,
     },
   })
   await prisma.$executeRaw`update "Driver" set position = st_makepoint(${options.at.lng}, ${options.at.lat})::geography where id = ${driver.id}`
