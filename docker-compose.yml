@@ -2,7 +2,7 @@ name: cab-manager
 
 services:
   postgres:
-    image: postgis/postgis:16-3.5
+    build: ./docker/postgres
     environment:
       POSTGRES_USER: cab
       POSTGRES_PASSWORD: cab
@@ -11,7 +11,6 @@ services:
       - '127.0.0.1:5432:5432'
     volumes:
       - postgres-data:/var/lib/postgresql/data
-      - ./docker/postgres/create-databases.sh:/docker-entrypoint-initdb.d/20-create-databases.sh:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U cab -d cab_dev']
       interval: 5s
