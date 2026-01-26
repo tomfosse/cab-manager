@@ -116,7 +116,8 @@ export class DispatchService implements OnModuleInit {
     })
 
     if (!chosen) {
-      const searchEndsAt = booking.updatedAt.getTime() + policy.searchTimeoutSeconds * 1000
+      const startedAt = await this.searchStartedAt(booking)
+      const searchEndsAt = startedAt.getTime() + policy.searchTimeoutSeconds * 1000
       if (now.getTime() >= searchEndsAt) {
         await this.giveUp(booking)
       } else {
@@ -147,6 +148,14 @@ export class DispatchService implements OnModuleInit {
       policy.offerTimeoutSeconds * 1000 + 500,
       `expire-${offer.id}`,
     )
+  }
+
+  private async searchStartedAt(booking: Booking) {
+    const entry = await this.prisma.client.rideStatusHistory.findFirst({
+      where: { bookingId: booking.id, toStatus: 'SEARCHING' },
+      orderBy: { createdAt: 'desc' },
+    })
+    return entry?.createdAt ?? booking.createdAt
   }
 
   private async ensurePolicy(cooperativeId: string) {
