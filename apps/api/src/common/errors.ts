@@ -28,3 +28,9 @@ export const unauthorized = (message = 'Session absente ou expirée') =>
 
 export const tooMany = (message: string) =>
   new AppError('too_many_attempts', message, HttpStatus.TOO_MANY_REQUESTS)
+
+export const isUniqueViolation = (error: unknown) =>
+  typeof error === 'object' &&
+  error !== null &&
+  'code' in error &&
+  (error as { code?: string }).code === 'P2002'

@@ -107,3 +107,10 @@ export type CreateBookingInput = z.infer<typeof createBookingSchema>
 export type PhoneBookingInput = z.infer<typeof phoneBookingSchema>
 export type Booking = z.infer<typeof bookingSchema>
 export type DriverCard = z.infer<typeof driverCardSchema>
+
+export const assignBookingSchema = z.object({
+  driverId: z.string(),
+  reason: z.string().trim().min(3).max(280),
+})
+
+export type AssignBookingInput = z.infer<typeof assignBookingSchema>
