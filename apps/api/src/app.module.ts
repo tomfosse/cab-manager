@@ -8,6 +8,7 @@ import { ErrorFilter } from './common/error.filter'
 import { ConfigModule } from './config/config.module'
 import { CooperativesModule } from './cooperatives/cooperatives.module'
 import { DatabaseModule } from './database/database.module'
+import { DriversModule } from './drivers/drivers.module'
 import { EventsModule } from './events/events.module'
 import { FleetModule } from './fleet/fleet.module'
 import { HealthController } from './health/health.controller'
@@ -30,6 +31,7 @@ import { RoutingModule } from './routing/routing.module'
     FleetModule,
     CooperativesModule,
     BookingsModule,
+    DriversModule,
     LoggerModule.forRoot({
       pinoHttp: {
         level: process.env.NODE_ENV === 'test' ? 'silent' : 'info',
