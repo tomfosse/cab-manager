@@ -24,6 +24,10 @@ export const completeRideSchema = z.object({
   meterReference: z.string().trim().max(40).optional(),
 })
 
+export const startWithoutPinSchema = z.object({
+  reason: z.string().trim().min(3).max(280),
+})
+
 export const rideIncidentSchema = z.object({
   kind: z.enum(['NO_SHOW', 'PASSENGER_CANCELLED', 'VEHICLE_ISSUE', 'SAFETY', 'OTHER']),
   note: z.string().trim().max(500).optional(),
