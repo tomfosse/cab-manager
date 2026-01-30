@@ -9,6 +9,7 @@ import { PrismaService } from '../database/prisma.service'
 import { DispatchService } from '../dispatch/dispatch.service'
 import { EventBus, rooms } from '../events/event-bus'
 import { JobsService } from '../jobs/jobs.service'
+import { PaymentsService } from '../payments/payments.service'
 import { bookingInclude, toBookingView } from './booking-view'
 import { bookingReference } from './reference'
 import { moveBooking } from './transitions'
@@ -26,6 +27,7 @@ export class BookingsService implements OnModuleInit {
     private readonly dispatch: DispatchService,
     private readonly bus: EventBus,
     private readonly jobs: JobsService,
+    private readonly payments: PaymentsService,
   ) {}
 
   onModuleInit() {
@@ -258,6 +260,7 @@ export class BookingsService implements OnModuleInit {
         [rooms.driver(offer.driverId)],
       )
     }
+    await this.payments.release(bookingId)
     this.bus.publish(
       'booking.cancelled',
       tenant.cooperativeId,

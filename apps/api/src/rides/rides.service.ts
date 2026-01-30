@@ -8,6 +8,7 @@ import { conflict, invalid, notFound, tooMany } from '../common/errors'
 import { PrismaService, type Tx } from '../database/prisma.service'
 import { DispatchService } from '../dispatch/dispatch.service'
 import { EventBus } from '../events/event-bus'
+import { PaymentsService } from '../payments/payments.service'
 
 const MAX_PIN_ATTEMPTS = 5
 const NO_SHOW_AFTER_MS = 5 * 60_000
@@ -21,6 +22,7 @@ export class RidesService {
     private readonly prisma: PrismaService,
     private readonly clock: Clock,
     private readonly bus: EventBus,
+    private readonly payments: PaymentsService,
     private readonly dispatch: DispatchService,
     private readonly bookings: BookingsService,
   ) {}
@@ -110,6 +112,7 @@ export class RidesService {
       await this.close(tx, ride, { finalFareCents, meterReference: meterReference ?? null })
     })
     this.announce('ride.completed', ride, 'COMPLETED', { finalFareCents })
+    await this.payments.settle(bookingId, finalFareCents)
     return this.bookings.view(bookingId, userId)
   }
 
@@ -171,6 +174,7 @@ export class RidesService {
       )
     }
     this.announce(next === 'CANCELLED' ? 'booking.cancelled' : 'ride.status.updated', ride, next)
+    await this.payments.release(bookingId)
     return this.bookings.view(bookingId, userId)
   }
 

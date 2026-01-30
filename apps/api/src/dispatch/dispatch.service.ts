@@ -9,6 +9,7 @@ import { PrismaService, type Tx } from '../database/prisma.service'
 import { EventBus, rooms } from '../events/event-bus'
 import { FleetService } from '../fleet/fleet.service'
 import { JobsService } from '../jobs/jobs.service'
+import { PaymentsService } from '../payments/payments.service'
 import { ROUTING, type RoutingProvider } from '../routing/routing.provider'
 import { type CabFairWeights, DEFAULT_WEIGHTS, explain, rank } from './cab-fair'
 
@@ -37,6 +38,7 @@ export class DispatchService implements OnModuleInit {
     private readonly fleet: FleetService,
     private readonly bus: EventBus,
     private readonly jobs: JobsService,
+    private readonly payments: PaymentsService,
     @Inject(ROUTING) private readonly routing: RoutingProvider,
   ) {}
 
@@ -210,6 +212,7 @@ export class DispatchService implements OnModuleInit {
       { bookingId: booking.id, status: 'NO_DRIVER' },
       this.audienceOf(booking),
     )
+    await this.payments.release(booking.id)
   }
 
   audienceOf(booking: { id: string; passengerId: string | null }, driverId?: string | null) {
