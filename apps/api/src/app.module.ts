@@ -13,6 +13,7 @@ import { EventsModule } from './events/events.module'
 import { FleetModule } from './fleet/fleet.module'
 import { HealthController } from './health/health.controller'
 import { JobsModule } from './jobs/jobs.module'
+import { PaymentsModule } from './payments/payments.module'
 import { PricingModule } from './pricing/pricing.module'
 import { RealtimeModule } from './realtime/realtime.module'
 import { RidesModule } from './rides/rides.module'
@@ -30,6 +31,7 @@ import { RoutingModule } from './routing/routing.module'
     RoutingModule,
     PricingModule,
     FleetModule,
+    PaymentsModule,
     CooperativesModule,
     BookingsModule,
     DriversModule,

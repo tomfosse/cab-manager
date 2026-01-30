@@ -9,6 +9,7 @@ import type { Env } from './config/env'
 async function start() {
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, createAdapter(), {
     bufferLogs: true,
+    rawBody: true,
   })
   await configureApp(app)
   const env = app.get<Env>(ENV)
