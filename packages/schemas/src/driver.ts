@@ -15,6 +15,10 @@ export const locationUpdateSchema = z.object({
   recordedAt: isoDateSchema,
 })
 
+export const earningsQuerySchema = z.object({
+  days: z.coerce.number().int().min(1).max(92).default(7),
+})
+
 export const startRideSchema = z.object({
   pin: z.string().regex(/^\d{4}$/),
 })

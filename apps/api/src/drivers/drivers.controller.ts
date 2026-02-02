@@ -1,5 +1,10 @@
-import { availabilitySchema, locationUpdateSchema, type LocationUpdate } from '@cab/schemas'
-import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common'
+import {
+  availabilitySchema,
+  earningsQuerySchema,
+  locationUpdateSchema,
+  type LocationUpdate,
+} from '@cab/schemas'
+import { Body, Controller, Get, HttpCode, Post, Query } from '@nestjs/common'
 import type { z } from 'zod'
 import { CurrentAuth, RequirePermission, Tenant, type TenantContext } from '../auth/decorators'
 import type { AuthContext } from '../auth/sessions.service'
@@ -19,6 +24,15 @@ export class DriversController {
   @Get('me/offer')
   offer(@CurrentAuth() auth: AuthContext, @Tenant() tenant: TenantContext) {
     return this.drivers.currentOffer(tenant.cooperativeId, auth.userId)
+  }
+
+  @Get('earnings')
+  earnings(
+    @CurrentAuth() auth: AuthContext,
+    @Tenant() tenant: TenantContext,
+    @Query(new ZodPipe(earningsQuerySchema)) query: z.infer<typeof earningsQuerySchema>,
+  ) {
+    return this.drivers.earnings(tenant.cooperativeId, auth.userId, query.days)
   }
 
   @Post('availability')
