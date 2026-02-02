@@ -169,4 +169,32 @@ export class DriversService {
     }
     return { accepted: true }
   }
+
+  async earnings(cooperativeId: string, userId: string, days: number) {
+    const driver = await this.driverOf(cooperativeId, userId)
+    const cooperative = await this.prisma.client.cooperative.findUniqueOrThrow({
+      where: { id: cooperativeId },
+    })
+    const since = new Date(this.clock.now().getTime() - days * 24 * 3_600_000)
+    const entries = await this.prisma.client.ledgerEntry.findMany({
+      where: { driverId: driver.id, account: 'drivers:earnings', createdAt: { gte: since } },
+      orderBy: { createdAt: 'asc' },
+    })
+    const dayOf = new Intl.DateTimeFormat('en-CA', { timeZone: cooperative.timeZone })
+    const byDay = new Map<string, { date: string; amountCents: number; rides: number }>()
+    for (const entry of entries) {
+      const date = dayOf.format(entry.createdAt)
+      const day = byDay.get(date) ?? { date, amountCents: 0, rides: 0 }
+      day.amountCents += entry.direction === 'CREDIT' ? entry.amountCents : -entry.amountCents
+      day.rides += entry.kind === 'fare' ? 1 : 0
+      byDay.set(date, day)
+    }
+    const daysList = [...byDay.values()]
+    return {
+      since: since.toISOString(),
+      totalCents: daysList.reduce((sum, day) => sum + day.amountCents, 0),
+      rides: daysList.reduce((sum, day) => sum + day.rides, 0),
+      days: daysList,
+    }
+  }
 }
