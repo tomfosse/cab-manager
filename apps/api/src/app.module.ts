@@ -13,6 +13,7 @@ import { EventsModule } from './events/events.module'
 import { FleetModule } from './fleet/fleet.module'
 import { HealthController } from './health/health.controller'
 import { JobsModule } from './jobs/jobs.module'
+import { NotificationsModule } from './notifications/notifications.module'
 import { PaymentsModule } from './payments/payments.module'
 import { PricingModule } from './pricing/pricing.module'
 import { RealtimeModule } from './realtime/realtime.module'
@@ -36,6 +37,7 @@ import { RoutingModule } from './routing/routing.module'
     BookingsModule,
     DriversModule,
     RidesModule,
+    NotificationsModule,
     LoggerModule.forRoot({
       pinoHttp: {
         level: process.env.NODE_ENV === 'test' ? 'silent' : 'info',

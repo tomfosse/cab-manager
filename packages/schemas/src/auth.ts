@@ -52,3 +52,10 @@ export const updateProfileSchema = z.object({
 export type RequestOtpInput = z.infer<typeof requestOtpSchema>
 export type VerifyOtpInput = z.infer<typeof verifyOtpSchema>
 export type Session = z.infer<typeof sessionSchema>
+
+export const pushTokenSchema = z.object({
+  token: z.string().trim().min(10).max(200),
+  platform: z.enum(['ios', 'android', 'web']),
+})
+
+export type PushTokenInput = z.infer<typeof pushTokenSchema>
