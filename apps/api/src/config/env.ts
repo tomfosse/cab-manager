@@ -33,6 +33,8 @@ export const envSchema = z.object({
   TWILIO_FROM: optional,
   ROUTING_PROVIDER: z.enum(['straight', 'osrm']).default('straight'),
   OSRM_URL: optional,
+  PUSH_SENDER: z.enum(['log', 'expo']).default('log'),
+  EXPO_ACCESS_TOKEN: optional,
   PAYMENT_PROVIDER: z.enum(['simulated', 'stripe']).default('simulated'),
   STRIPE_SECRET_KEY: optional,
   STRIPE_WEBHOOK_SECRET: optional,
