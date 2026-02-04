@@ -4,6 +4,7 @@ import { PrismaService } from '../database/prisma.service'
 import { EventBus, rooms, type Published } from '../events/event-bus'
 import { driverNotices, passengerNotices, type Notice, type RideDetails } from './messages'
 import { PUSH_SENDER, type PushSender } from './push-sender'
+import { SMS_SENDER, type SmsSender } from './sms-sender'
 
 const INBOX_SIZE = 30
 
@@ -17,6 +18,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     private readonly prisma: PrismaService,
     private readonly bus: EventBus,
     @Inject(PUSH_SENDER) private readonly sender: PushSender,
+    @Inject(SMS_SENDER) private readonly sms: SmsSender,
   ) {}
 
   onModuleInit() {
@@ -113,6 +115,27 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       { id: notification.id, bookingId, title: notice.title, body: notice.body },
       [rooms.user(userId)],
     )
+  }
+
+  async sendSms(
+    userId: string | null,
+    to: string,
+    template: string,
+    body: string,
+    reference: string,
+  ) {
+    let status = 'sent'
+    let error: string | null = null
+    try {
+      await this.sms.send(to, body)
+    } catch (failure) {
+      status = 'failed'
+      error = (failure as Error).message.slice(0, 280)
+      this.logger.warn(`SMS ${template} for ${reference} failed: ${error}`)
+    }
+    await this.prisma.client.notification.create({
+      data: { userId, channel: `sms:${this.sms.name}`, template, status, reference, error },
+    })
   }
 
   async registerToken(userId: string, token: string, platform: string) {

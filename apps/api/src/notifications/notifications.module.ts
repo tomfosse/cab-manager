@@ -4,6 +4,7 @@ import type { Env } from '../config/env'
 import { NotificationsController } from './notifications.controller'
 import { NotificationsService } from './notifications.service'
 import { ExpoPushSender, LogPushSender, PUSH_SENDER } from './push-sender'
+import { SMS_SENDER, smsSenderFor } from './sms-sender'
 
 @Module({
   controllers: [NotificationsController],
@@ -16,8 +17,9 @@ import { ExpoPushSender, LogPushSender, PUSH_SENDER } from './push-sender'
           ? new ExpoPushSender(env.EXPO_ACCESS_TOKEN)
           : new LogPushSender(),
     },
+    { provide: SMS_SENDER, inject: [ENV], useFactory: smsSenderFor },
     NotificationsService,
   ],
-  exports: [NotificationsService],
+  exports: [NotificationsService, SMS_SENDER],
 })
 export class NotificationsModule {}

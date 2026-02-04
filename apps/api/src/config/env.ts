@@ -35,6 +35,7 @@ export const envSchema = z.object({
   OSRM_URL: optional,
   PUSH_SENDER: z.enum(['log', 'expo']).default('log'),
   EXPO_ACCESS_TOKEN: optional,
+  SMS_SENDER: z.enum(['log', 'twilio']).default('log'),
   PAYMENT_PROVIDER: z.enum(['simulated', 'stripe']).default('simulated'),
   STRIPE_SECRET_KEY: optional,
   STRIPE_WEBHOOK_SECRET: optional,
