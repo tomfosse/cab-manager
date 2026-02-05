@@ -19,6 +19,7 @@ import { PricingModule } from './pricing/pricing.module'
 import { RealtimeModule } from './realtime/realtime.module'
 import { RidesModule } from './rides/rides.module'
 import { RoutingModule } from './routing/routing.module'
+import { SupportModule } from './support/support.module'
 
 @Module({
   imports: [
@@ -38,6 +39,7 @@ import { RoutingModule } from './routing/routing.module'
     DriversModule,
     RidesModule,
     NotificationsModule,
+    SupportModule,
     LoggerModule.forRoot({
       pinoHttp: {
         level: process.env.NODE_ENV === 'test' ? 'silent' : 'info',
