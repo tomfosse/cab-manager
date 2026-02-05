@@ -1,6 +1,12 @@
-import type { Booking } from '@cab/database'
-import type { CategoryOffer, CreateBookingInput, Place } from '@cab/schemas'
-import { ACTIVE_RIDE_STATUSES, CANCELLABLE_BY_PASSENGER, hasPermission } from '@cab/types'
+import type { Booking, BookingChannel } from '@cab/database'
+import type { CategoryOffer, CreateBookingInput, PhoneBookingInput, Place } from '@cab/schemas'
+import {
+  ACTIVE_RIDE_STATUSES,
+  CANCELLABLE_BY_PASSENGER,
+  EXTERNAL_PAYMENT_METHODS,
+  hasPermission,
+} from '@cab/types'
+import { formatDayAndClock } from '@cab/utils'
 import { Injectable, Logger, type OnModuleInit } from '@nestjs/common'
 import type { TenantContext } from '../auth/decorators'
 import { Clock } from '../common/clock'
@@ -9,8 +15,10 @@ import { PrismaService } from '../database/prisma.service'
 import { DispatchService } from '../dispatch/dispatch.service'
 import { EventBus, rooms } from '../events/event-bus'
 import { JobsService } from '../jobs/jobs.service'
+import { NotificationsService } from '../notifications/notifications.service'
 import { PaymentsService } from '../payments/payments.service'
 import { bookingInclude, toBookingView } from './booking-view'
+import { EstimatesService } from './estimates.service'
 import { bookingReference } from './reference'
 import { moveBooking } from './transitions'
 
@@ -28,13 +36,20 @@ export class BookingsService implements OnModuleInit {
     private readonly bus: EventBus,
     private readonly jobs: JobsService,
     private readonly payments: PaymentsService,
+    private readonly estimates: EstimatesService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   onModuleInit() {
     this.jobs.handle('booking.release', ({ bookingId }) => this.release(bookingId!))
   }
 
-  async create(tenant: TenantContext, userId: string, input: CreateBookingInput, web: boolean) {
+  async create(
+    tenant: TenantContext,
+    userId: string,
+    input: CreateBookingInput,
+    channel: BookingChannel,
+  ) {
     const { cooperativeId } = tenant
     const previous = await this.prisma.client.booking.findUnique({
       where: {
@@ -82,7 +97,7 @@ export class BookingsService implements OnModuleInit {
             createdById: userId,
             customerName: forOther?.name ?? null,
             customerPhone: forOther?.phone ?? null,
-            channel: web ? 'WEB' : 'APP',
+            channel,
             category: input.category,
             passengers: input.passengers,
             needs: input.needs,
@@ -144,6 +159,54 @@ export class BookingsService implements OnModuleInit {
       await this.startSearch(created.id)
     }
     return this.view(created.id, userId)
+  }
+
+  async createByPhone(tenant: TenantContext, operatorUserId: string, input: PhoneBookingInput) {
+    if (!EXTERNAL_PAYMENT_METHODS.includes(input.paymentMethod)) {
+      throw invalid(
+        'payment_in_vehicle_only',
+        'Une réservation téléphonique se règle dans le véhicule',
+      )
+    }
+    const estimate = await this.estimates.estimate(tenant.cooperativeId, null, {
+      pickup: input.pickup,
+      dropoff: input.dropoff,
+      stops: [],
+      passengers: input.passengers,
+      scheduledAt: input.scheduledAt,
+    })
+    const booking = await this.create(
+      tenant,
+      operatorUserId,
+      {
+        idempotencyKey: input.idempotencyKey,
+        estimateId: estimate.id,
+        category: input.category,
+        passengers: input.passengers,
+        needs: input.needs,
+        pickupNote: input.pickupNote,
+        paymentMethod: input.paymentMethod,
+        scheduledAt: input.scheduledAt,
+        forThirdParty: { name: input.customerName, phone: input.customerPhone },
+      },
+      'PHONE',
+    )
+    if (input.sendSms) {
+      const cooperative = await this.prisma.client.cooperative.findUniqueOrThrow({
+        where: { id: tenant.cooperativeId },
+      })
+      const when = booking.scheduledAt
+        ? ` pour le ${formatDayAndClock(booking.scheduledAt, cooperative.timeZone)}`
+        : ''
+      await this.notifications.sendSms(
+        null,
+        input.customerPhone,
+        'phone_booking_confirmed',
+        `${cooperative.name} : votre taxi est réservé${when} au départ de ${input.pickup.label} (réf. ${booking.reference}). Nous vous rappelons si besoin.`,
+        booking.id,
+      )
+    }
+    return booking
   }
 
   private async startSearch(bookingId: string) {

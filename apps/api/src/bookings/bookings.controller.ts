@@ -2,7 +2,9 @@ import {
   cancelBookingSchema,
   createBookingSchema,
   pageQuerySchema,
+  phoneBookingSchema,
   type CreateBookingInput,
+  type PhoneBookingInput,
 } from '@cab/schemas'
 import { Body, Controller, Get, HttpCode, Param, Post, Query, Req } from '@nestjs/common'
 import type { FastifyRequest } from 'fastify'
@@ -28,8 +30,18 @@ export class BookingsController {
       tenant,
       auth.userId,
       body,
-      request.headers['x-cab-client'] === 'web',
+      request.headers['x-cab-client'] === 'web' ? 'WEB' : 'APP',
     )
+  }
+
+  @Post('phone')
+  @RequirePermission('bookings:assign')
+  createByPhone(
+    @CurrentAuth() auth: AuthContext,
+    @Tenant() tenant: TenantContext,
+    @Body(new ZodPipe(phoneBookingSchema)) body: PhoneBookingInput,
+  ) {
+    return this.bookings.createByPhone(tenant, auth.userId, body)
   }
 
   @Get()
