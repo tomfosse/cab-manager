@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common'
 import { APP_FILTER } from '@nestjs/core'
 import { LoggerModule } from 'nestjs-pino'
+import { AdminModule } from './admin/admin.module'
 import { AuthModule } from './auth/auth.module'
 import { BookingsModule } from './bookings/bookings.module'
 import { CommonModule } from './common/common.module'
@@ -40,6 +41,7 @@ import { SupportModule } from './support/support.module'
     RidesModule,
     NotificationsModule,
     SupportModule,
+    AdminModule,
     LoggerModule.forRoot({
       pinoHttp: {
         level: process.env.NODE_ENV === 'test' ? 'silent' : 'info',
