@@ -4,7 +4,12 @@ import IORedis from 'ioredis'
 import { ENV } from '../config/config.module'
 import type { Env } from '../config/env'
 
-export type JobName = 'offer.expire' | 'dispatch.retry' | 'booking.release' | 'demo.tick'
+export type JobName =
+  | 'offer.expire'
+  | 'dispatch.retry'
+  | 'booking.release'
+  | 'demo.tick'
+  | 'demo.cleanup'
 type Handler = (payload: Record<string, string>) => Promise<void>
 
 const QUEUE = 'cab-jobs'
