@@ -8,5 +8,6 @@ import { RidesService } from './rides.service'
   imports: [BookingsModule, DispatchModule],
   controllers: [RidesController],
   providers: [RidesService],
+  exports: [RidesService],
 })
 export class RidesModule {}

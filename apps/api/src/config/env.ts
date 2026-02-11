@@ -39,6 +39,8 @@ export const envSchema = z.object({
   PAYMENT_PROVIDER: z.enum(['simulated', 'stripe']).default('simulated'),
   STRIPE_SECRET_KEY: optional,
   STRIPE_WEBHOOK_SECRET: optional,
+  DEMO_TEMPLATE_SLUG: z.string().default('demo'),
+  DEMO_TICK_MS: z.coerce.number().int().min(0).default(2_000),
   STORAGE_DIR: z.string().default('./storage'),
 })
 
