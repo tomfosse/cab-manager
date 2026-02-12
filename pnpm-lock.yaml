@@ -204,6 +204,16 @@ importers:
         specifier: 4.0.16
         version: 4.0.16(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)
 
+  packages/vehicle-assets:
+    dependencies:
+      '@cab/types':
+        specifier: workspace:*
+        version: link:../types
+    devDependencies:
+      vitest:
+        specifier: 4.0.16
+        version: 4.0.16(@types/node@26.6.11)(jiti@2.7.0)(terser@5.51.4)
+
 packages:
 
   '@angular-devkit/core@19.2.19':
