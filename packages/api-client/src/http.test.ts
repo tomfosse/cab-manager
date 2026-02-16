@@ -96,6 +96,24 @@ describe('api client', () => {
     expect(init.headers).not.toHaveProperty('authorization')
   })
 
+  it('keeps demo tokens on the web and sends them as bearer', async () => {
+    const store = memoryStore()
+    const fetch = vi.fn(async () => json(200, { id: 'b1' }))
+    const api = createApiClient({
+      baseUrl: 'https://cab.example.com',
+      mode: 'web',
+      tokens: store,
+      fetch,
+    })
+    await api.auth.adopt({ accessToken: 'demo-access', refreshToken: 'demo-refresh' })
+    await api.bookings.get('b1')
+    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
+    expect(init.headers).toMatchObject({
+      authorization: 'Bearer demo-access',
+      'x-cab-client': 'web',
+    })
+  })
+
   it('turns error bodies and network failures into api errors', async () => {
     const api = createApiClient({
       baseUrl: 'https://cab.example.com',
