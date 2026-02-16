@@ -54,7 +54,7 @@ export class Http {
   }
 
   async storeSession(session: { accessToken?: string; refreshToken?: string }) {
-    if (this.options.mode === 'native' && session.accessToken && session.refreshToken) {
+    if (session.accessToken && session.refreshToken) {
       await this.options.tokens?.write({
         accessToken: session.accessToken,
         refreshToken: session.refreshToken,
