@@ -5,7 +5,6 @@ import { taxiMapIcon } from '@cab/vehicle-assets'
 import { Asset } from 'expo-asset'
 import maplibregl, { type GeoJSONSource } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
-import { config } from '../config'
 import { framing, framingKey, type RideMapProps } from './types'
 
 const taxiUri = Asset.fromModule(taxiMapIcon).uri
@@ -84,7 +83,7 @@ export function RideMap(props: RideMapProps) {
     if (!container.current) return
     const created = new maplibregl.Map({
       container: container.current,
-      style: config.mapStyleUrl,
+      style: props.styleUrl,
       center: [props.center.lng, props.center.lat],
       zoom: 14,
       attributionControl: { compact: true },

@@ -1,0 +1,29 @@
+{
+  "name": "@cab/maps",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cab/design-tokens": "workspace:*",
+    "@cab/utils": "workspace:*",
+    "@cab/vehicle-assets": "workspace:*",
+    "@maplibre/maplibre-react-native": "10.4.2",
+    "maplibre-gl": "5.15.0"
+  },
+  "peerDependencies": {
+    "expo-asset": "~12.0.12",
+    "react": "19.1.0",
+    "react-native": "0.81.5"
+  },
+  "devDependencies": {
+    "@types/react": "19.1.17",
+    "expo-asset": "~12.0.12",
+    "react": "19.1.0",
+    "react-native": "0.81.5"
+  }
+}

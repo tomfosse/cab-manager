@@ -150,6 +150,9 @@ importers:
       '@cab/design-tokens':
         specifier: workspace:*
         version: link:../../packages/design-tokens
+      '@cab/maps':
+        specifier: workspace:*
+        version: link:../../packages/maps
       '@cab/schemas':
         specifier: workspace:*
         version: link:../../packages/schemas
@@ -213,9 +216,6 @@ importers:
       lucide-react-native:
         specifier: 0.562.0
         version: 0.562.0(react-native-svg@15.12.1(react-native@0.81.5(@babel/core@7.29.16)(@types/react@19.1.17)(react@19.1.0))(react@19.1.0))(react-native@0.81.5(@babel/core@7.29.16)(@types/react@19.1.17)(react@19.1.0))(react@19.1.0)
-      maplibre-gl:
-        specifier: 5.15.0
-        version: 5.15.0
       react:
         specifier: 19.1.0
         version: 19.1.0
@@ -297,6 +297,37 @@ importers:
       vitest:
         specifier: 4.0.16
         version: 4.0.16(@types/node@26.6.11)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(yaml@2.9.1)
+
+  packages/maps:
+    dependencies:
+      '@cab/design-tokens':
+        specifier: workspace:*
+        version: link:../design-tokens
+      '@cab/utils':
+        specifier: workspace:*
+        version: link:../utils
+      '@cab/vehicle-assets':
+        specifier: workspace:*
+        version: link:../vehicle-assets
+      '@maplibre/maplibre-react-native':
+        specifier: 10.4.2
+        version: 10.4.2(@expo/config-plugins@54.0.6)(@types/geojson@7946.0.16)(@types/react@19.1.17)(react-native@0.81.5(@babel/core@7.29.16)(@types/react@19.1.17)(react@19.1.0))(react@19.1.0)
+      maplibre-gl:
+        specifier: 5.15.0
+        version: 5.15.0
+    devDependencies:
+      '@types/react':
+        specifier: 19.1.17
+        version: 19.1.17
+      expo-asset:
+        specifier: ~12.0.12
+        version: 12.0.14(expo@54.0.38)(react-native@0.81.5(@babel/core@7.29.16)(@types/react@19.1.17)(react@19.1.0))(react@19.1.0)(typescript@5.9.3)
+      react:
+        specifier: 19.1.0
+        version: 19.1.0
+      react-native:
+        specifier: 0.81.5
+        version: 0.81.5(@babel/core@7.29.16)(@types/react@19.1.17)(react@19.1.0)
 
   packages/schemas:
     dependencies:

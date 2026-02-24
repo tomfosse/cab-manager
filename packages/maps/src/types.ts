@@ -1,6 +1,7 @@
 import type { LatLng } from '@cab/utils'
 
 export interface RideMapProps {
+  styleUrl: string
   center: LatLng
   pickup?: LatLng | null
   dropoff?: LatLng | null

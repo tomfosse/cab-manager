@@ -1,11 +1,10 @@
 import { space } from '@cab/design-tokens'
-import { Button, Field, Text, useTheme } from '@cab/ui'
+import { Button, Field, RoundButton, Text, useTheme } from '@cab/ui'
 import { router } from 'expo-router'
 import { ArrowLeft } from 'lucide-react-native'
 import { useState } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { RoundButton } from '../src/components/round-button'
 import { messageOf } from '../src/lib/errors'
 import { useSession } from '../src/session/session'
 

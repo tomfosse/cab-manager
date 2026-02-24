@@ -1,5 +1,6 @@
 import { radius, space } from '@cab/design-tokens'
-import { Sheet, StatusPill, Text, useTheme } from '@cab/ui'
+import { RideMap } from '@cab/maps'
+import { RoundButton, Sheet, StatusPill, Text, useTheme } from '@cab/ui'
 import { isFinished } from '@cab/types'
 import { formatClock } from '@cab/utils'
 import { useQuery } from '@tanstack/react-query'
@@ -8,8 +9,7 @@ import { ChevronRight, History, MapPin, Search, UserRound } from 'lucide-react-n
 import { useEffect, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { RoundButton } from '../../src/components/round-button'
-import { RideMap } from '../../src/map/ride-map'
+import { config } from '../../src/config'
 import { useSignedIn } from '../../src/session/session'
 import { placeAt } from '../../src/trip/geocoder'
 import { startingPoint } from '../../src/trip/locate'
@@ -51,6 +51,7 @@ export default function Home() {
   return (
     <View style={styles.screen}>
       <RideMap
+        styleUrl={config.mapStyleUrl}
         center={near}
         pickup={pickup?.position}
         taxis={taxis.data}

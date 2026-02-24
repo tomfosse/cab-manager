@@ -1,6 +1,7 @@
 import { radius, space } from '@cab/design-tokens'
+import { RideMap } from '@cab/maps'
 import type { Booking } from '@cab/api-client'
-import { Button, PinCode, Sheet, StatusPill, Text, useTheme } from '@cab/ui'
+import { Button, PinCode, RoundButton, Sheet, StatusPill, Text, useTheme } from '@cab/ui'
 import { CANCELLABLE_BY_PASSENGER, isFinished } from '@cab/types'
 import { formatCents, formatCentsRange, formatDuration } from '@cab/utils'
 import { vehicleImage } from '@cab/vehicle-assets'
@@ -10,10 +11,9 @@ import { ArrowLeft, Star } from 'lucide-react-native'
 import { useState } from 'react'
 import { ActivityIndicator, Image, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { RoundButton } from '../../../src/components/round-button'
 import { TripLine } from '../../../src/components/trip-line'
 import { messageOf } from '../../../src/lib/errors'
-import { RideMap } from '../../../src/map/ride-map'
+import { config } from '../../../src/config'
 import { useSignedIn } from '../../../src/session/session'
 import { useLiveBooking } from '../../../src/session/use-live-booking'
 import { useTrip } from '../../../src/trip/trip'
@@ -87,6 +87,7 @@ export default function RideScreen() {
   return (
     <View style={styles.screen}>
       <RideMap
+        styleUrl={config.mapStyleUrl}
         center={booking.pickup.position}
         pickup={booking.status === 'IN_PROGRESS' ? null : booking.pickup.position}
         dropoff={booking.dropoff.position}

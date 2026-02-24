@@ -1,7 +1,8 @@
 import { radius, space } from '@cab/design-tokens'
+import { RideMap } from '@cab/maps'
 import type { CreateBookingInput } from '@cab/schemas'
 import type { PaymentMethod, VehicleCategoryCode } from '@cab/types'
-import { Button, CategoryCard, Sheet, Text, useTheme } from '@cab/ui'
+import { Button, CategoryCard, RoundButton, Sheet, Text, useTheme } from '@cab/ui'
 import { formatCentsRange, formatDuration } from '@cab/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Redirect, router } from 'expo-router'
@@ -10,11 +11,10 @@ import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ChoiceChips } from '../../src/components/choice-chips'
-import { RoundButton } from '../../src/components/round-button'
 import { TripLine } from '../../src/components/trip-line'
 import { codeOf, messageOf } from '../../src/lib/errors'
 import { idempotencyKey } from '../../src/lib/idempotency'
-import { RideMap } from '../../src/map/ride-map'
+import { config } from '../../src/config'
 import { useSignedIn } from '../../src/session/session'
 import { useTrip } from '../../src/trip/trip'
 
@@ -97,6 +97,7 @@ function Estimate() {
   return (
     <View style={styles.screen}>
       <RideMap
+        styleUrl={config.mapStyleUrl}
         center={pickup.position}
         pickup={pickup.position}
         dropoff={dropoff.position}

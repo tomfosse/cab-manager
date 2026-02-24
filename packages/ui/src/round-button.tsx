@@ -1,7 +1,7 @@
 import { elevation } from '@cab/design-tokens'
-import { useTheme } from '@cab/ui'
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet } from 'react-native'
+import { useTheme } from './theme'
 
 export function RoundButton({
   label,
