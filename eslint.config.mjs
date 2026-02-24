@@ -40,6 +40,7 @@ export default tseslint.config(
       'apps/passenger/**/*.tsx',
       'apps/driver/**/*.tsx',
       'apps/admin/**/*.tsx',
+      'packages/maps/**/*.tsx',
       'packages/ui/**/*.tsx',
     ],
     plugins: { 'react-hooks': reactHooks },

@@ -12,7 +12,6 @@ import {
 } from '@maplibre/maplibre-react-native'
 import { useMemo } from 'react'
 import { StyleSheet, View } from 'react-native'
-import { config } from '../config'
 import { framing, type RideMapProps } from './types'
 
 const position = (point: LatLng) => [point.lng, point.lat]
@@ -48,7 +47,7 @@ export function RideMap(props: RideMapProps) {
   return (
     <MapView
       style={StyleSheet.absoluteFill}
-      mapStyle={config.mapStyleUrl}
+      mapStyle={props.styleUrl}
       logoEnabled={false}
       compassEnabled={false}
       attributionPosition={{ bottom: (props.inset?.bottom ?? 0) + 8, right: 8 }}
