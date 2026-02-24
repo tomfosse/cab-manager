@@ -114,7 +114,15 @@ export function RideMap(props: RideMapProps) {
 
   useEffect(() => {
     if (!map) return
-    const padding = { top: top + 48, bottom: bottom + 48, left: 48, right: 48 }
+    const height = map.getContainer().clientHeight
+    const room = Math.max(height - top - bottom - 96, 0)
+    const squeeze = room < 120 ? 120 - room : 0
+    const padding = {
+      top: Math.max(top + 48 - squeeze / 2, 16),
+      bottom: Math.max(bottom + 48 - squeeze / 2, 16),
+      left: 48,
+      right: 48,
+    }
     if (frame.kind === 'center') {
       map.easeTo({
         center: [frame.center.lng, frame.center.lat],
