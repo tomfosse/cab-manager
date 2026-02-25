@@ -128,14 +128,57 @@ export class DispatchService implements OnModuleInit {
       return
     }
 
-    const offer = await this.prisma.client.dispatchOffer.create({
+    await this.sendOffer(booking, policy, {
+      driverId: chosen.driverId,
+      round,
+      score: chosen.score,
+      etaSeconds: chosen.etaSeconds,
+    })
+  }
+
+  async offerTo(bookingId: string, driverId: string, reason: string) {
+    const booking = await this.prisma.client.booking.findUnique({ where: { id: bookingId } })
+    const driver = await this.prisma.client.driver.findUnique({ where: { id: driverId } })
+    if (!booking || booking.status !== 'SEARCHING' || !driver?.lastLat || !driver.lastLng) {
+      return this.search(bookingId)
+    }
+    const policy = await this.policyFor(booking.cooperativeId)
+    const round = booking.dispatchRound + 1
+    const pickup = { lat: booking.pickupLat, lng: booking.pickupLng }
+    const [etaSeconds = 0] = await this.routing.durationsTo(
+      [{ lat: driver.lastLat, lng: driver.lastLng }],
+      pickup,
+    )
+    await this.prisma.client.dispatchDecision.create({
       data: {
         bookingId,
-        driverId: chosen.driverId,
+        policyId: policy.id ?? (await this.ensurePolicy(booking.cooperativeId)).id,
         round,
+        candidates: { offeredTo: driverId } as object,
+        chosenDriverId: driverId,
+        reason,
+      },
+    })
+    await this.prisma.client.booking.update({
+      where: { id: bookingId },
+      data: { dispatchRound: round },
+    })
+    await this.sendOffer(booking, policy, { driverId, round, score: 0, etaSeconds })
+  }
+
+  private async sendOffer(
+    booking: Booking,
+    policy: ActivePolicy,
+    chosen: { driverId: string; round: number; score: number; etaSeconds: number },
+  ) {
+    const offer = await this.prisma.client.dispatchOffer.create({
+      data: {
+        bookingId: booking.id,
+        driverId: chosen.driverId,
+        round: chosen.round,
         score: chosen.score,
         etaSeconds: Math.round(chosen.etaSeconds),
-        expiresAt: new Date(now.getTime() + policy.offerTimeoutSeconds * 1000),
+        expiresAt: new Date(this.clock.now().getTime() + policy.offerTimeoutSeconds * 1000),
       },
     })
     this.bus.publish(

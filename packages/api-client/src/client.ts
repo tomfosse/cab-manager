@@ -131,6 +131,8 @@ export function createApiClient(options: HttpOptions) {
     },
     demo: {
       open: () => post<Sandbox>('/demo/sandboxes'),
+      testRide: () => post<Booking>('/demo/rides'),
+      testRideCode: (bookingId: string) => get<{ pin: string }>(`/demo/rides/${bookingId}/code`),
     },
   }
 }

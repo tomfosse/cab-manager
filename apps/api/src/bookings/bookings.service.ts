@@ -49,6 +49,7 @@ export class BookingsService implements OnModuleInit {
     userId: string,
     input: CreateBookingInput,
     channel: BookingChannel,
+    options: { offerFirstTo?: { driverId: string; reason: string } } = {},
   ) {
     const { cooperativeId } = tenant
     const previous = await this.prisma.client.booking.findUnique({
@@ -155,6 +156,9 @@ export class BookingsService implements OnModuleInit {
         Math.max(0, delay),
         `release-${created.id}`,
       )
+    } else if (options.offerFirstTo) {
+      const { driverId, reason } = options.offerFirstTo
+      await this.dispatch.offerTo(created.id, driverId, reason)
     } else {
       await this.startSearch(created.id)
     }
