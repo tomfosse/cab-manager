@@ -122,6 +122,36 @@ describe('demo sandboxes', () => {
     ).toBeGreaterThan(5)
   })
 
+  it('offers a test ride to the visitor driver before the simulated ones', async () => {
+    const sandbox = await openSandbox().expect(201)
+    const driver = {
+      authorization: `Bearer ${sandbox.body.sessions.driver.accessToken}`,
+      'x-cooperative-id': sandbox.body.cooperativeId,
+    }
+    await request(server()).post('/api/v1/demo/rides').set(driver).expect(409)
+    await request(server())
+      .post('/api/v1/drivers/availability')
+      .set(driver)
+      .send({ status: 'AVAILABLE' })
+      .expect(200)
+
+    const booking = await request(server()).post('/api/v1/demo/rides').set(driver).expect(201)
+    expect(booking.body).toMatchObject({ channel: 'PHONE', status: 'SEARCHING' })
+    const offer = await request(server()).get('/api/v1/drivers/me/offer').set(driver).expect(200)
+    expect(offer.body.bookingId).toBe(booking.body.id)
+
+    await request(server())
+      .post(`/api/v1/dispatch/offers/${offer.body.id}/accept`)
+      .set(driver)
+      .expect(200)
+    const code = await request(server())
+      .get(`/api/v1/demo/rides/${booking.body.id}/code`)
+      .set(driver)
+      .expect(200)
+    const ride = await prisma().ride.findUniqueOrThrow({ where: { bookingId: booking.body.id } })
+    expect(code.body.pin).toBe(ride.pin)
+  })
+
   it('limits how many sandboxes one visitor can open', async () => {
     for (let index = 0; index < 5; index++) await openSandbox().expect(201)
     await openSandbox().expect(429)
