@@ -1,6 +1,13 @@
-import { Controller, Post, Req } from '@nestjs/common'
+import { Controller, Get, Param, Post, Req } from '@nestjs/common'
 import type { FastifyRequest } from 'fastify'
-import { Public } from '../auth/decorators'
+import {
+  CurrentAuth,
+  Public,
+  RequirePermission,
+  Tenant,
+  type TenantContext,
+} from '../auth/decorators'
+import type { AuthContext } from '../auth/sessions.service'
 import { DemoService } from './demo.service'
 
 @Controller('demo')
@@ -11,5 +18,21 @@ export class DemoController {
   @Public()
   create(@Req() request: FastifyRequest) {
     return this.demo.createSandbox(request.ip, request.headers['user-agent'])
+  }
+
+  @Post('rides')
+  @RequirePermission('drivers:operate')
+  testRide(@CurrentAuth() auth: AuthContext, @Tenant() tenant: TenantContext) {
+    return this.demo.testRide(tenant, auth.userId)
+  }
+
+  @Get('rides/:bookingId/code')
+  @RequirePermission('drivers:operate')
+  testRideCode(
+    @CurrentAuth() auth: AuthContext,
+    @Tenant() tenant: TenantContext,
+    @Param('bookingId') bookingId: string,
+  ) {
+    return this.demo.testRideCode(tenant, auth.userId, bookingId)
   }
 }

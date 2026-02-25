@@ -1,7 +1,13 @@
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import type { Place } from '@cab/schemas'
+import { servesCategory } from '@cab/types'
+import { distanceMeters, isInsidePolygon, type LatLng } from '@cab/utils'
 import { Inject, Injectable, Logger, type OnModuleInit } from '@nestjs/common'
+import type { TenantContext } from '../auth/decorators'
+import { BookingsService } from '../bookings/bookings.service'
+import { EstimatesService } from '../bookings/estimates.service'
 import { Clock } from '../common/clock'
-import { forbidden, notFound, tooMany } from '../common/errors'
+import { conflict, forbidden, notFound, tooMany } from '../common/errors'
 import { ENV } from '../config/config.module'
 import type { Env } from '../config/env'
 import { PrismaService } from '../database/prisma.service'
@@ -13,6 +19,17 @@ const SANDBOX_TTL_MS = 2 * 3_600_000
 const SANDBOXES_PER_VISITOR_PER_HOUR = 5
 const MAX_ACTIVE_SANDBOXES = 150
 const CLEANUP_EVERY_MS = 10 * 60_000
+const TEST_RIDE_PICKUP_METERS = 350
+const TEST_RIDE_LENGTH_METERS = 2_600
+
+function shifted(point: LatLng, meters: number, bearing: number): LatLng {
+  const radians = (bearing * Math.PI) / 180
+  return {
+    lat: point.lat + (meters * Math.cos(radians)) / 111_320,
+    lng:
+      point.lng + (meters * Math.sin(radians)) / (111_320 * Math.cos((point.lat * Math.PI) / 180)),
+  }
+}
 
 export interface SandboxSettings {
   sandboxUserIds?: string[]
@@ -29,6 +46,8 @@ export class DemoService implements OnModuleInit {
     private readonly sessions: SessionsService,
     private readonly jobs: JobsService,
     private readonly simulator: DemoSimulator,
+    private readonly bookings: BookingsService,
+    private readonly estimates: EstimatesService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -226,6 +245,93 @@ export class DemoService implements OnModuleInit {
         operator: tokens(operator),
       },
     }
+  }
+
+  async testRide(tenant: TenantContext, userId: string) {
+    const cooperative = await this.sandboxOf(tenant.cooperativeId)
+    const driver = await this.prisma.client.driver.findUnique({
+      where: { cooperativeId_userId: { cooperativeId: cooperative.id, userId } },
+      include: { vehicles: { where: { active: true }, take: 1 } },
+    })
+    if (!driver) throw notFound('Profil chauffeur')
+    if (driver.availability !== 'AVAILABLE' || driver.lastLat === null || driver.lastLng === null) {
+      throw conflict('driver_offline', 'Passez en service pour recevoir une course d’essai')
+    }
+    const vehicle = driver.vehicles[0]
+    const category = cooperative.categories.find(
+      (candidate) => vehicle && servesCategory(vehicle, candidate.code),
+    )
+    if (!category) throw conflict('no_vehicle', 'Aucun véhicule actif n’est associé à votre compte')
+
+    const area = cooperative.serviceArea as unknown as LatLng[]
+    const served = (point: LatLng) => area.length < 3 || isInsidePolygon(point, area)
+    const position = { lat: driver.lastLat, lng: driver.lastLng }
+    const center = { lat: cooperative.centerLat, lng: cooperative.centerLng }
+    const bearing = Math.floor(Math.random() * 360)
+    const pickup = shifted(position, TEST_RIDE_PICKUP_METERS, bearing)
+    const towardCenter =
+      distanceMeters(pickup, center) > TEST_RIDE_LENGTH_METERS
+        ? (Math.atan2(center.lng - pickup.lng, center.lat - pickup.lat) * 180) / Math.PI
+        : bearing + 90
+    const dropoff = [0, 90, 180, 270]
+      .map((turn) => shifted(pickup, TEST_RIDE_LENGTH_METERS, towardCenter + turn))
+      .find(served)
+    if (!served(pickup) || !dropoff) {
+      throw conflict('outside_service_area', 'Rapprochez-vous du centre pour une course d’essai')
+    }
+
+    const place = (label: string, address: string, point: LatLng): Place => ({
+      label,
+      address,
+      position: point,
+    })
+    const estimate = await this.estimates.estimate(cooperative.id, null, {
+      pickup: place('Client de démonstration', 'À quelques rues de votre position', pickup),
+      dropoff: place('Destination du client', cooperative.city, dropoff),
+      stops: [],
+      passengers: 1,
+    })
+    return this.bookings.create(
+      tenant,
+      userId,
+      {
+        idempotencyKey: randomUUID(),
+        estimateId: estimate.id,
+        category: category.code,
+        passengers: 1,
+        needs: [],
+        paymentMethod: 'CASH',
+        forThirdParty: { name: 'Client de démonstration', phone: '' },
+      },
+      'PHONE',
+      {
+        offerFirstTo: {
+          driverId: driver.id,
+          reason: 'Course d’essai proposée au chauffeur de la démonstration',
+        },
+      },
+    )
+  }
+
+  async testRideCode(tenant: TenantContext, userId: string, bookingId: string) {
+    await this.sandboxOf(tenant.cooperativeId)
+    const ride = await this.prisma.client.ride.findFirst({
+      where: { bookingId, booking: { cooperativeId: tenant.cooperativeId }, driver: { userId } },
+      select: { pin: true },
+    })
+    if (!ride) throw notFound('Course')
+    return { pin: ride.pin }
+  }
+
+  private async sandboxOf(cooperativeId: string) {
+    const cooperative = await this.prisma.client.cooperative.findUnique({
+      where: { id: cooperativeId },
+      include: { categories: { where: { enabled: true }, orderBy: { sortOrder: 'asc' } } },
+    })
+    if (!cooperative?.isDemo || !cooperative.demoExpiresAt) {
+      throw forbidden('Les courses d’essai sont réservées aux espaces de démonstration')
+    }
+    return cooperative
   }
 
   async cleanup() {
