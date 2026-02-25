@@ -33,6 +33,7 @@ export interface DriverProfile {
   photoUrl: string | null
   dossierStatus: 'INCOMPLETE' | 'IN_REVIEW' | 'APPROVED' | 'SUSPENDED'
   availability: DriverAvailability
+  position: { lat: number; lng: number; heading: number } | null
   rating: number | null
   vehicle: {
     id: string

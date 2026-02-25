@@ -44,6 +44,10 @@ export class DriversService {
       photoUrl: driver.photoUrl,
       dossierStatus: driver.dossierStatus,
       availability: driver.availability,
+      position:
+        driver.lastLat !== null && driver.lastLng !== null
+          ? { lat: driver.lastLat, lng: driver.lastLng, heading: driver.lastHeading ?? 0 }
+          : null,
       rating:
         driver.ratingCount > 0
           ? Math.round((driver.ratingTotal / driver.ratingCount) * 10) / 10
