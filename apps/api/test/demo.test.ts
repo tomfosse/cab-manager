@@ -157,9 +157,32 @@ describe('demo sandboxes', () => {
     await openSandbox().expect(429)
   })
 
-  it('removes expired sandboxes with their accounts and keeps the template', async () => {
+  it('removes expired sandboxes with their rides, accounts and keeps the template', async () => {
     const sandbox = await openSandbox().expect(201)
     const userCount = await prisma().user.count()
+    const passenger = {
+      authorization: `Bearer ${sandbox.body.sessions.passenger.accessToken}`,
+      'x-cooperative-id': sandbox.body.cooperativeId,
+    }
+    const estimate = await request(server())
+      .post('/api/v1/rides/estimate')
+      .set(passenger)
+      .send({ pickup: places.bellecour, dropoff: places.partDieu })
+      .expect(200)
+    await request(server())
+      .post('/api/v1/bookings')
+      .set(passenger)
+      .send({
+        idempotencyKey: randomUUID(),
+        estimateId: estimate.body.id,
+        category: 'standard',
+        passengers: 1,
+        paymentMethod: 'CASH',
+      })
+      .expect(201)
+    clock().travel(5_000)
+    await app.get(DemoSimulator).tick(sandbox.body.cooperativeId)
+    expect(await prisma().ride.count()).toBe(1)
 
     expect(await app.get(DemoService).cleanup()).toBe(0)
     clock().travel(2 * 3_600_000 + 1_000)
