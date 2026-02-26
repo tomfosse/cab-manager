@@ -1,9 +1,14 @@
 import { space } from '@cab/design-tokens'
-import type { Place } from '@cab/schemas'
-import { Text, useTheme } from '@cab/ui'
 import { StyleSheet, View } from 'react-native'
+import { Text } from './text'
+import { useTheme } from './theme'
 
-export function TripLine({ pickup, dropoff }: { pickup: Place; dropoff: Place }) {
+interface Stop {
+  label: string
+  address: string
+}
+
+export function TripLine({ pickup, dropoff }: { pickup: Stop; dropoff: Stop }) {
   const { colors } = useTheme()
   return (
     <View style={styles.wrapper}>
