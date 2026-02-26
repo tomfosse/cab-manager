@@ -2,7 +2,16 @@ import { radius, space } from '@cab/design-tokens'
 import { RideMap } from '@cab/maps'
 import type { CreateBookingInput } from '@cab/schemas'
 import type { PaymentMethod, VehicleCategoryCode } from '@cab/types'
-import { Button, CategoryCard, RoundButton, Sheet, Text, TripLine, useTheme } from '@cab/ui'
+import {
+  Button,
+  CategoryCard,
+  ChoiceChips,
+  RoundButton,
+  Sheet,
+  Text,
+  TripLine,
+  useTheme,
+} from '@cab/ui'
 import { formatCentsRange, formatDuration } from '@cab/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Redirect, router } from 'expo-router'
@@ -10,7 +19,6 @@ import { ArrowLeft, Minus, Plus } from 'lucide-react-native'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ChoiceChips } from '../../src/components/choice-chips'
 import { codeOf, messageOf } from '../../src/lib/errors'
 import { idempotencyKey } from '../../src/lib/idempotency'
 import { config } from '../../src/config'

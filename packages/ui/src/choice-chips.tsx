@@ -1,6 +1,7 @@
 import { radius, space } from '@cab/design-tokens'
-import { Text, useTheme } from '@cab/ui'
 import { Pressable, StyleSheet, View } from 'react-native'
+import { Text } from './text'
+import { useTheme } from './theme'
 
 export function ChoiceChips<Value extends string>({
   label,

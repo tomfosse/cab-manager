@@ -1,5 +1,6 @@
 export * from './button'
 export * from './category-card'
+export * from './choice-chips'
 export * from './field'
 export * from './pin-code'
 export * from './round-button'
