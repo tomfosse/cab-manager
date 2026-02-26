@@ -343,6 +343,7 @@ export class DemoService implements OnModuleInit {
       const userIds = (cooperative.settings as SandboxSettings).sandboxUserIds ?? []
       await this.prisma.client.$transaction([
         this.prisma.client.$executeRawUnsafe(`set local cab.purge_demo = 'on'`),
+        this.prisma.client.booking.deleteMany({ where: { cooperativeId: cooperative.id } }),
         this.prisma.client.cooperative.delete({ where: { id: cooperative.id } }),
         this.prisma.client.user.deleteMany({ where: { id: { in: userIds } } }),
       ])
