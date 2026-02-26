@@ -157,7 +157,7 @@ describe('demo sandboxes', () => {
     await openSandbox().expect(429)
   })
 
-  it('removes expired sandboxes with their rides, accounts and keeps the template', async () => {
+  it('removes expired sandboxes with their rides, ledger and accounts but keeps the template', async () => {
     const sandbox = await openSandbox().expect(201)
     const userCount = await prisma().user.count()
     const passenger = {
@@ -180,9 +180,11 @@ describe('demo sandboxes', () => {
         paymentMethod: 'CASH',
       })
       .expect(201)
-    clock().travel(5_000)
-    await app.get(DemoSimulator).tick(sandbox.body.cooperativeId)
-    expect(await prisma().ride.count()).toBe(1)
+    for (let tick = 0; tick < 120 && (await prisma().ledgerEntry.count()) === 0; tick++) {
+      clock().travel(5_000)
+      await app.get(DemoSimulator).tick(sandbox.body.cooperativeId)
+    }
+    expect(await prisma().ledgerEntry.count()).toBeGreaterThan(0)
 
     expect(await app.get(DemoService).cleanup()).toBe(0)
     clock().travel(2 * 3_600_000 + 1_000)
