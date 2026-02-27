@@ -91,6 +91,7 @@ export default function RideScreen() {
         pickup={booking.status === 'IN_PROGRESS' ? null : booking.pickup.position}
         dropoff={booking.dropoff.position}
         driver={finished ? null : driver}
+        route={finished ? undefined : (booking.approach ?? booking.route)}
         inset={{ top: insets.top + 64, bottom: sheetHeight }}
       />
       <View style={[styles.back, { top: insets.top + space.md }]}>
