@@ -2,10 +2,10 @@ import { radius, space } from '@cab/design-tokens'
 import { RideMap } from '@cab/maps'
 import { RoundButton, Sheet, Text, useTheme } from '@cab/ui'
 import { formatClock } from '@cab/utils'
-import { useKeepAwake } from 'expo-keep-awake'
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import { router } from 'expo-router'
 import { UserRound, Wallet } from 'lucide-react-native'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { config } from '../../src/config'
@@ -17,9 +17,14 @@ import { RidePanel } from '../../src/shift/ride-panel'
 import { usePosition } from '../../src/shift/use-position'
 import { useShift } from '../../src/shift/use-shift'
 
-function KeepScreenOn() {
-  useKeepAwake()
-  return null
+function useScreenOn(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return
+    activateKeepAwakeAsync('shift').catch(() => undefined)
+    return () => {
+      deactivateKeepAwake('shift').catch(() => undefined)
+    }
+  }, [enabled])
 }
 
 export default function Shift() {
@@ -33,10 +38,10 @@ export default function Shift() {
   const ride = profile?.activeRide ?? null
   const offer = ride ? null : (profile?.offer ?? null)
   const onDuty = profile?.availability === 'AVAILABLE' || profile?.availability === 'BUSY'
+  useScreenOn(onDuty)
 
   return (
     <View style={styles.screen}>
-      {onDuty ? <KeepScreenOn /> : null}
       <RideMap
         styleUrl={config.mapStyleUrl}
         center={fix?.position ?? cooperative.center}
