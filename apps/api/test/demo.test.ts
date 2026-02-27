@@ -150,6 +150,9 @@ describe('demo sandboxes', () => {
       .expect(200)
     const ride = await prisma().ride.findUniqueOrThrow({ where: { bookingId: booking.body.id } })
     expect(code.body.pin).toBe(ride.pin)
+    const view = await request(server()).get('/api/v1/drivers/me').set(driver).expect(200)
+    expect(view.body.activeRide.approach.length).toBeGreaterThan(1)
+    expect(view.body.activeRide.approach.at(-1)).toEqual(booking.body.pickup.position)
   })
 
   it('limits how many sandboxes one visitor can open', async () => {

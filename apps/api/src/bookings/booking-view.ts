@@ -1,4 +1,5 @@
 import type { Booking as BookingView, Place } from '@cab/schemas'
+import type { LatLng } from '@cab/utils'
 import type { Prisma } from '@cab/database'
 
 export const bookingInclude = {
@@ -8,6 +9,7 @@ export const bookingInclude = {
 export type BookingWithRide = Prisma.BookingGetPayload<{ include: typeof bookingInclude }>
 
 const SHOW_POSITION_FROM = ['ACCEPTED', 'DRIVER_EN_ROUTE', 'DRIVER_ARRIVED', 'IN_PROGRESS']
+const SHOW_APPROACH_FROM = ['ACCEPTED', 'DRIVER_EN_ROUTE']
 
 export function toBookingView(
   booking: BookingWithRide,
@@ -25,6 +27,11 @@ export function toBookingView(
     pickup: booking.pickup as unknown as Place,
     dropoff: booking.dropoff as unknown as Place,
     stops: booking.stops as unknown as Place[],
+    route: booking.route as unknown as LatLng[],
+    approach:
+      ride?.approachRoute && SHOW_APPROACH_FROM.includes(booking.status)
+        ? (ride.approachRoute as unknown as LatLng[])
+        : null,
     passengers: booking.passengers,
     pickupNote: booking.pickupNote,
     scheduledAt: booking.scheduledAt?.toISOString() ?? null,
