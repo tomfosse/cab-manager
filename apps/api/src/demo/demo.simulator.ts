@@ -16,11 +16,14 @@ import { DispatchService } from '../dispatch/dispatch.service'
 import { DriversService } from '../drivers/drivers.service'
 import { JobsService } from '../jobs/jobs.service'
 import { RidesService } from '../rides/rides.service'
+import { ROUTING, type RoutingProvider } from '../routing/routing.provider'
 
 const ACCEPT_AFTER_MS = 3_000
 const BOARDING_MS = 8_000
 const CITY_SPEED = 11
-const WANDER_SPEED = 4
+const WANDER_SPEED = 6
+const CRUISE_MIN_METERS = 600
+const CRUISE_MAX_METERS = 1_800
 const ARRIVED_WITHIN_METERS = 40
 const EARTH_METERS_PER_DEGREE = 111_320
 
@@ -30,6 +33,11 @@ const simulatedInclude = {
 } satisfies Prisma.DriverInclude
 
 type SimulatedDriver = Prisma.DriverGetPayload<{ include: typeof simulatedInclude }>
+
+interface Cruise {
+  path: LatLng[]
+  startedAt: number
+}
 
 export function moveFrom(point: LatLng, heading: number, meters: number): LatLng {
   const radians = (heading * Math.PI) / 180
@@ -46,6 +54,7 @@ export function moveFrom(point: LatLng, heading: number, meters: number): LatLng
 export class DemoSimulator implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger('DemoSimulator')
   private readonly running = new Set<string>()
+  private readonly cruises = new Map<string, Map<string, Cruise>>()
 
   constructor(
     private readonly prisma: PrismaService,
@@ -55,6 +64,7 @@ export class DemoSimulator implements OnModuleInit, OnModuleDestroy {
     private readonly drivers: DriversService,
     private readonly rides: RidesService,
     @Inject(ENV) private readonly env: Env,
+    @Inject(ROUTING) private readonly routing: RoutingProvider,
   ) {}
 
   onModuleInit() {
@@ -67,6 +77,7 @@ export class DemoSimulator implements OnModuleInit, OnModuleDestroy {
 
   onModuleDestroy() {
     this.running.clear()
+    this.cruises.clear()
   }
 
   async start(cooperativeId: string) {
@@ -77,6 +88,30 @@ export class DemoSimulator implements OnModuleInit, OnModuleDestroy {
 
   stop(cooperativeId: string) {
     this.running.delete(cooperativeId)
+    this.cruises.delete(cooperativeId)
+  }
+
+  private async cruiseOf(cooperativeId: string, driverId: string, here: LatLng, area: LatLng[]) {
+    let fleet = this.cruises.get(cooperativeId)
+    if (!fleet) {
+      fleet = new Map()
+      this.cruises.set(cooperativeId, fleet)
+    }
+    const known = fleet.get(driverId)
+    if (known) return known
+    let destination = here
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const meters = CRUISE_MIN_METERS + Math.random() * (CRUISE_MAX_METERS - CRUISE_MIN_METERS)
+      const candidate = moveFrom(here, Math.random() * 360, meters)
+      if (isInsidePolygon(candidate, area)) {
+        destination = candidate
+        break
+      }
+    }
+    const route = await this.routing.route([here, destination])
+    const cruise = { path: route.geometry, startedAt: this.clock.now().getTime() }
+    fleet.set(driverId, cruise)
+    return cruise
   }
 
   private schedule(cooperativeId: string) {
@@ -127,23 +162,31 @@ export class DemoSimulator implements OnModuleInit, OnModuleDestroy {
 
     const ride = driver.rides[0]
     if (!ride) {
-      if (driver.availability !== 'AVAILABLE') return
-      let heading = ((driver.lastHeading ?? 0) + (Math.random() - 0.5) * 40 + 360) % 360
-      let next = moveFrom(here, heading, WANDER_SPEED * elapsed)
-      if (!isInsidePolygon(next, area)) {
-        heading = (heading + 180) % 360
-        next = moveFrom(here, heading, WANDER_SPEED * elapsed)
+      if (driver.availability !== 'AVAILABLE') {
+        this.cruises.get(cooperativeId)?.delete(driver.id)
+        return
       }
-      await this.report(cooperativeId, driver.userId, next, heading, WANDER_SPEED)
+      const cruise = await this.cruiseOf(cooperativeId, driver.id, here, area)
+      const step = pointAlong(
+        cruise.path,
+        (WANDER_SPEED * (now.getTime() - cruise.startedAt)) / 1000,
+      )
+      if (step.done) this.cruises.get(cooperativeId)?.delete(driver.id)
+      await this.report(cooperativeId, driver.userId, step.position, step.heading, WANDER_SPEED)
       return
     }
+    this.cruises.get(cooperativeId)?.delete(driver.id)
 
     const booking = ride.booking
     const pickup = (booking.pickup as unknown as Place).position
     if (booking.status === 'DRIVER_EN_ROUTE') {
-      const step = pointAlong([here, pickup], CITY_SPEED * elapsed)
+      const approach = ride.approachRoute as unknown as LatLng[] | null
+      const step =
+        approach && ride.enRouteAt
+          ? pointAlong(approach, (CITY_SPEED * (now.getTime() - ride.enRouteAt.getTime())) / 1000)
+          : pointAlong([here, pickup], CITY_SPEED * elapsed)
       await this.report(cooperativeId, driver.userId, step.position, step.heading, CITY_SPEED)
-      if (distanceMeters(step.position, pickup) <= ARRIVED_WITHIN_METERS) {
+      if (step.done || distanceMeters(step.position, pickup) <= ARRIVED_WITHIN_METERS) {
         await this.rides.arrive(cooperativeId, driver.userId, booking.id)
       }
     } else if (booking.status === 'DRIVER_ARRIVED') {

@@ -1,5 +1,5 @@
 import type { DriverProfile } from '@cab/api-client'
-import { bearingDegrees, distanceMeters, type LatLng } from '@cab/utils'
+import { distanceMeters, metersAlong, pointAlong, type LatLng } from '@cab/utils'
 import * as Location from 'expo-location'
 import { useEffect, useRef, useState } from 'react'
 import { useSignedIn } from '../session/session'
@@ -10,25 +10,24 @@ export interface Fix {
 }
 
 const DEMO_TICK_MS = 2_000
-const DEMO_SPEED_METERS_PER_SECOND = 18
+const DEMO_SPEED_METERS_PER_SECOND = 11
 const HEARTBEAT_MS = 20_000
 
-function stepToward(from: LatLng, to: LatLng, meters: number): LatLng {
-  const remaining = distanceMeters(from, to)
-  if (remaining <= meters) return to
-  const ratio = meters / remaining
-  return {
-    lat: from.lat + (to.lat - from.lat) * ratio,
-    lng: from.lng + (to.lng - from.lng) * ratio,
-  }
-}
-
-function destinationOf(profile: DriverProfile | undefined): LatLng | null {
+function pathOf(profile: DriverProfile | undefined): readonly LatLng[] | null {
   const ride = profile?.activeRide
   if (!ride) return null
-  if (ride.status === 'ACCEPTED' || ride.status === 'DRIVER_EN_ROUTE') return ride.pickup.position
-  if (ride.status === 'IN_PROGRESS') return ride.dropoff.position
+  if (ride.status === 'ACCEPTED' || ride.status === 'DRIVER_EN_ROUTE') {
+    return ride.approach?.length ? ride.approach : [ride.pickup.position]
+  }
+  if (ride.status === 'IN_PROGRESS') {
+    return ride.route.length ? ride.route : [ride.dropoff.position]
+  }
   return null
+}
+
+function legOf(profile: DriverProfile | undefined) {
+  const ride = profile?.activeRide
+  return ride ? `${ride.id}:${ride.status === 'IN_PROGRESS' ? 'trip' : 'approach'}` : null
 }
 
 export function usePosition(profile: DriverProfile | undefined) {
@@ -36,11 +35,15 @@ export function usePosition(profile: DriverProfile | undefined) {
   const [fix, setFix] = useState<Fix | null>(null)
   const onDuty = profile?.availability === 'AVAILABLE' || profile?.availability === 'BUSY'
   const simulated = !!demoExpiresAt
-  const destination = simulated ? destinationOf(profile) : null
-  const destinationLat = destination?.lat
-  const destinationLng = destination?.lng
+  const path = simulated ? pathOf(profile) : null
+  const leg = simulated ? legOf(profile) : null
   const latest = useRef<Fix | null>(null)
+  const currentPath = useRef<readonly LatLng[] | null>(null)
   const known = profile?.position
+
+  useEffect(() => {
+    currentPath.current = path
+  }, [path])
 
   useEffect(() => {
     if (!known || latest.current) return
@@ -87,22 +90,26 @@ export function usePosition(profile: DriverProfile | undefined) {
 
   useEffect(() => {
     if (!onDuty || !simulated) return
-    const target =
-      destinationLat !== undefined && destinationLng !== undefined
-        ? { lat: destinationLat, lng: destinationLng }
-        : null
+    let travelled: number | null = null
     let lastSent = 0
     const tick = () => {
       const current = latest.current
       if (!current) return
+      const followed = currentPath.current
+      const line =
+        followed && followed.length > 1
+          ? followed
+          : followed
+            ? [current.position, followed[0]!]
+            : null
       let next = current
-      if (target && distanceMeters(current.position, target) > 15) {
-        const position = stepToward(
-          current.position,
-          target,
-          (DEMO_SPEED_METERS_PER_SECOND * DEMO_TICK_MS) / 1000,
-        )
-        next = { position, heading: Math.round(bearingDegrees(current.position, position)) }
+      let moving = false
+      if (line && distanceMeters(current.position, line[line.length - 1]!) > 15) {
+        travelled ??= metersAlong(line, current.position)
+        travelled += (DEMO_SPEED_METERS_PER_SECOND * DEMO_TICK_MS) / 1000
+        const step = pointAlong(line, travelled)
+        next = { position: step.position, heading: Math.round(step.heading) }
+        moving = true
         latest.current = next
         setFix(next)
       } else if (Date.now() - lastSent < HEARTBEAT_MS) {
@@ -114,7 +121,7 @@ export function usePosition(profile: DriverProfile | undefined) {
           lat: next.position.lat,
           lng: next.position.lng,
           heading: next.heading,
-          speed: target ? DEMO_SPEED_METERS_PER_SECOND : 0,
+          speed: moving ? DEMO_SPEED_METERS_PER_SECOND : 0,
           accuracy: 8,
           recordedAt: new Date().toISOString(),
         })
@@ -123,7 +130,7 @@ export function usePosition(profile: DriverProfile | undefined) {
     tick()
     const timer = setInterval(tick, DEMO_TICK_MS)
     return () => clearInterval(timer)
-  }, [api, onDuty, simulated, destinationLat, destinationLng])
+  }, [api, onDuty, simulated, leg])
 
   return fix
 }

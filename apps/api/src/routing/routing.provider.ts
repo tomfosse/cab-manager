@@ -98,3 +98,63 @@ export class OsrmRouting implements RoutingProvider {
     }
   }
 }
+
+const GEOPLATEFORME_CONCURRENCY = 4
+
+export class GeoplateformeRouting implements RoutingProvider {
+  private readonly logger = new Logger('GeoplateformeRouting')
+  private readonly fallback = new StraightLineRouting()
+
+  constructor(private readonly baseUrl: string) {}
+
+  private async fetchRoute(points: LatLng[]): Promise<Route> {
+    const coordinate = (point: LatLng) => `${point.lng.toFixed(6)},${point.lat.toFixed(6)}`
+    const query = new URLSearchParams({
+      resource: 'bdtopo-osrm',
+      profile: 'car',
+      optimization: 'fastest',
+      start: coordinate(points[0]!),
+      end: coordinate(points[points.length - 1]!),
+      geometryFormat: 'geojson',
+      getSteps: 'false',
+      getBbox: 'false',
+      distanceUnit: 'meter',
+      timeUnit: 'second',
+    })
+    const intermediates = points.slice(1, -1)
+    if (intermediates.length > 0)
+      query.set('intermediates', intermediates.map(coordinate).join('|'))
+    const response = await fetch(`${this.baseUrl}?${query}`, { signal: AbortSignal.timeout(4_000) })
+    if (!response.ok) throw new Error(`Géoplateforme answered ${response.status}`)
+    const body = (await response.json()) as {
+      distance: number
+      duration: number
+      geometry: { coordinates: [number, number][] }
+    }
+    if (!body.geometry?.coordinates?.length) throw new Error('Géoplateforme found no route')
+    return {
+      distanceMeters: Math.round(body.distance),
+      durationSeconds: Math.round(body.duration),
+      geometry: body.geometry.coordinates.map(([lng, lat]) => ({ lat, lng })),
+    }
+  }
+
+  async route(points: LatLng[]): Promise<Route> {
+    try {
+      return await this.fetchRoute(points)
+    } catch (error) {
+      this.logger.warn(`Falling back to straight lines: ${(error as Error).message}`)
+      return this.fallback.route(points)
+    }
+  }
+
+  async durationsTo(origins: LatLng[], destination: LatLng) {
+    const durations: number[] = []
+    for (let index = 0; index < origins.length; index += GEOPLATEFORME_CONCURRENCY) {
+      const batch = origins.slice(index, index + GEOPLATEFORME_CONCURRENCY)
+      const routes = await Promise.all(batch.map((origin) => this.route([origin, destination])))
+      durations.push(...routes.map((route) => route.durationSeconds))
+    }
+    return durations
+  }
+}

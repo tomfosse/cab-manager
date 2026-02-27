@@ -466,6 +466,7 @@ model Ride {
   endedAt        DateTime?
   finalFareCents Int?
   meterReference String?
+  approachRoute  Json?
   active         Boolean   @default(true)
 
   booking Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)

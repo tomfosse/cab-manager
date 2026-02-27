@@ -84,6 +84,8 @@ export const bookingSchema = z.object({
   pickup: placeSchema,
   dropoff: placeSchema,
   stops: z.array(placeSchema),
+  route: z.array(latLngSchema),
+  approach: z.array(latLngSchema).nullable(),
   passengers: z.number().int(),
   pickupNote: z.string().nullable(),
   scheduledAt: z.string().nullable(),

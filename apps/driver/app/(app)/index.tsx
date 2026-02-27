@@ -48,6 +48,7 @@ export default function Shift() {
         driver={fix}
         pickup={ride?.status === 'IN_PROGRESS' ? null : (ride ?? offer)?.pickup.position}
         dropoff={(ride ?? offer)?.dropoff.position}
+        route={ride ? (ride.approach ?? ride.route) : undefined}
         inset={{ top: insets.top + 64, bottom: sheetHeight }}
       />
       <View style={[styles.topBar, { top: insets.top + space.md }]} pointerEvents="box-none">

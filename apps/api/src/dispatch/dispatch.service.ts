@@ -318,7 +318,25 @@ export class DispatchService implements OnModuleInit {
     await tx.driver.update({ where: { id: driverId }, data: { availability: 'BUSY' } })
   }
 
+  private async planApproach(bookingId: string) {
+    const ride = await this.prisma.client.ride.findUnique({
+      where: { bookingId },
+      include: { booking: true, driver: true },
+    })
+    if (!ride || ride.driver.lastLat === null || ride.driver.lastLng === null) return
+    const pickup = (ride.booking.pickup as unknown as Place).position
+    const approach = await this.routing.route([
+      { lat: ride.driver.lastLat, lng: ride.driver.lastLng },
+      pickup,
+    ])
+    await this.prisma.client.ride.update({
+      where: { bookingId },
+      data: { approachRoute: approach.geometry as unknown as object },
+    })
+  }
+
   private async announceAssignment(bookingId: string, driverId: string) {
+    await this.planApproach(bookingId)
     const booking = await this.prisma.client.booking.findUniqueOrThrow({ where: { id: bookingId } })
     this.bus.publish(
       'booking.driver_assigned',
