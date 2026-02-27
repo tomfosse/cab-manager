@@ -59,6 +59,19 @@ export function pointAlong(line: readonly LatLng[], meters: number) {
   return { position: last, heading: bearingDegrees(before, last), done: true }
 }
 
+export function metersAlong(line: readonly LatLng[], point: LatLng) {
+  let closest = 0
+  let closestDistance = Number.POSITIVE_INFINITY
+  line.forEach((vertex, index) => {
+    const distance = distanceMeters(vertex, point)
+    if (distance < closestDistance) {
+      closest = index
+      closestDistance = distance
+    }
+  })
+  return lineLength(line.slice(0, closest + 1))
+}
+
 export function blurPosition(point: LatLng, gridMeters = 250): LatLng {
   const latStep = gridMeters / 111_320
   const lat = Math.round(point.lat / latStep) * latStep

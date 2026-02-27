@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { bearingDegrees, blurPosition, distanceMeters, isInsidePolygon, pointAlong } from './geo'
+import {
+  bearingDegrees,
+  blurPosition,
+  distanceMeters,
+  isInsidePolygon,
+  metersAlong,
+  pointAlong,
+} from './geo'
 
 const bellecour = { lat: 45.7578, lng: 4.832 }
 const partDieu = { lat: 45.7606, lng: 4.8592 }
@@ -20,6 +27,18 @@ describe('geo', () => {
     expect(halfway.done).toBe(false)
     expect(halfway.position.lng).toBeCloseTo(4.8456, 3)
     expect(pointAlong([bellecour, partDieu], 10_000).done).toBe(true)
+  })
+
+  it('finds how far a point already went along a line', () => {
+    const corner = { lat: bellecour.lat, lng: partDieu.lng }
+    const line = [bellecour, corner, partDieu]
+    expect(metersAlong(line, bellecour)).toBe(0)
+    expect(metersAlong(line, { lat: corner.lat + 0.0001, lng: corner.lng })).toBeCloseTo(
+      distanceMeters(bellecour, corner),
+    )
+    expect(metersAlong(line, partDieu)).toBeCloseTo(
+      distanceMeters(bellecour, corner) + distanceMeters(corner, partDieu),
+    )
   })
 
   it('blurs positions onto a grid', () => {
