@@ -52,28 +52,35 @@ export class EstimatesService {
       ...input.stops.map((stop) => stop.position),
       input.dropoff.position,
     ])
-    const fare = fareRange(tariff, {
+    const trip = {
       distanceMeters: route.distanceMeters,
       durationSeconds: route.durationSeconds,
       localMinutes: localMinutesOf(at, cooperative.timeZone),
-    })
+      passengers: input.passengers,
+    }
+    const night = fareRange(tariff, trip).night
 
     const nearby = input.scheduledAt
       ? []
       : await this.fleet.availableAround(cooperativeId, input.pickup.position, AVAILABILITY_RADIUS)
-    const enabled = cooperative.categories.map((category) => category.code)
+    const enabled = new Map(cooperative.categories.map((category) => [category.code, category]))
     const categories = await Promise.all(
-      VEHICLE_CATEGORIES.filter((code) => enabled.includes(code)).map(async (code) => {
-        const serving = this.fleet.serving(nearby, code, input.passengers, [])
+      VEHICLE_CATEGORIES.filter((code) => enabled.has(code)).map(async (code) => {
+        const requirement = CATEGORY_REQUIREMENTS[code]
+        const fits = input.passengers <= requirement.maxPassengers
+        const serving = fits ? this.fleet.serving(nearby, code, input.passengers, []) : []
         const etas = await this.routing.durationsTo(
           serving.slice(0, 5).map((driver) => driver.position),
           input.pickup.position,
         )
-        const requirement = CATEGORY_REQUIREMENTS[code]
+        const fare = fareRange(tariff, {
+          ...trip,
+          supplementCents: enabled.get(code)?.supplementCents ?? 0,
+        })
         return {
           code,
-          seats: Math.max(requirement.minSeats, input.passengers),
-          available: input.scheduledAt ? true : serving.length > 0,
+          seats: requirement.maxPassengers,
+          available: fits && (input.scheduledAt ? true : serving.length > 0),
           pickupEtaSeconds: etas.length > 0 ? Math.min(...etas) : null,
           fareMinCents: fare.minCents,
           fareMaxCents: fare.maxCents,
@@ -105,7 +112,7 @@ export class EstimatesService {
       durationSeconds: route.durationSeconds,
       route: route.geometry,
       tariffVersion: tariff.version,
-      tariffLabel: `${tariff.label}${fare.night ? ', tarif de nuit' : ''}`,
+      tariffLabel: `${tariff.label}${night ? ', tarif de nuit' : ''}`,
       expiresAt: saved.expiresAt.toISOString(),
       categories,
     }
