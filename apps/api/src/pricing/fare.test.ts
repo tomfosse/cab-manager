@@ -47,6 +47,15 @@ describe('fare', () => {
     expect(range.minCents).toBeLessThan(range.maxCents)
   })
 
+  it('adds the supplements for extra passengers and the category', () => {
+    const trip = { distanceMeters: 6_000, durationSeconds: 1_200, localMinutes: 600 }
+    const withSupplements = { ...tariff, extraPassengerCents: 250, extraPassengerFrom: 5 }
+    expect(meterFare(withSupplements, { ...trip, passengers: 4 })).toBe(meterFare(tariff, trip))
+    expect(meterFare(withSupplements, { ...trip, passengers: 6, supplementCents: 300 })).toBe(
+      meterFare(tariff, trip) + 2 * 250 + 300,
+    )
+  })
+
   it('reads the local time in the cooperative time zone', () => {
     expect(localMinutesOf(new Date('2026-01-16T17:30:00Z'), 'Europe/Paris')).toBe(18 * 60 + 30)
     expect(localMinutesOf(new Date('2026-07-16T17:30:00Z'), 'Europe/Paris')).toBe(19 * 60 + 30)
