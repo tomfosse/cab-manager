@@ -99,13 +99,35 @@ export class OsrmRouting implements RoutingProvider {
   }
 }
 
-const GEOPLATEFORME_CONCURRENCY = 4
+const GEOPLATEFORME_CONCURRENCY = 3
+const GEOPLATEFORME_RETRIES = 2
+const CACHED_ROUTES = 500
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+class Throttled extends Error {}
 
 export class GeoplateformeRouting implements RoutingProvider {
   private readonly logger = new Logger('GeoplateformeRouting')
   private readonly fallback = new StraightLineRouting()
+  private readonly cache = new Map<string, Route>()
+  private readonly queue: (() => void)[] = []
+  private active = 0
 
   constructor(private readonly baseUrl: string) {}
+
+  private async slot<T>(work: () => Promise<T>) {
+    if (this.active >= GEOPLATEFORME_CONCURRENCY) {
+      await new Promise<void>((resolve) => this.queue.push(resolve))
+    }
+    this.active++
+    try {
+      return await work()
+    } finally {
+      this.active--
+      this.queue.shift()?.()
+    }
+  }
 
   private async fetchRoute(points: LatLng[]): Promise<Route> {
     const coordinate = (point: LatLng) => `${point.lng.toFixed(6)},${point.lat.toFixed(6)}`
@@ -125,6 +147,7 @@ export class GeoplateformeRouting implements RoutingProvider {
     if (intermediates.length > 0)
       query.set('intermediates', intermediates.map(coordinate).join('|'))
     const response = await fetch(`${this.baseUrl}?${query}`, { signal: AbortSignal.timeout(4_000) })
+    if (response.status === 429) throw new Throttled('Géoplateforme is throttling requests')
     if (!response.ok) throw new Error(`Géoplateforme answered ${response.status}`)
     const body = (await response.json()) as {
       distance: number
@@ -139,9 +162,34 @@ export class GeoplateformeRouting implements RoutingProvider {
     }
   }
 
+  private async fetchWithRetries(points: LatLng[]) {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        return await this.slot(() => this.fetchRoute(points))
+      } catch (error) {
+        if (!(error instanceof Throttled) || attempt >= GEOPLATEFORME_RETRIES) throw error
+        await pause(400 * (attempt + 1))
+      }
+    }
+  }
+
+  private remember(key: string, route: Route) {
+    this.cache.delete(key)
+    this.cache.set(key, route)
+    if (this.cache.size > CACHED_ROUTES) this.cache.delete(this.cache.keys().next().value!)
+  }
+
   async route(points: LatLng[]): Promise<Route> {
+    const key = points.map((point) => `${point.lat.toFixed(5)},${point.lng.toFixed(5)}`).join(';')
+    const cached = this.cache.get(key)
+    if (cached) {
+      this.remember(key, cached)
+      return cached
+    }
     try {
-      return await this.fetchRoute(points)
+      const route = await this.fetchWithRetries(points)
+      this.remember(key, route)
+      return route
     } catch (error) {
       this.logger.warn(`Falling back to straight lines: ${(error as Error).message}`)
       return this.fallback.route(points)
@@ -149,12 +197,7 @@ export class GeoplateformeRouting implements RoutingProvider {
   }
 
   async durationsTo(origins: LatLng[], destination: LatLng) {
-    const durations: number[] = []
-    for (let index = 0; index < origins.length; index += GEOPLATEFORME_CONCURRENCY) {
-      const batch = origins.slice(index, index + GEOPLATEFORME_CONCURRENCY)
-      const routes = await Promise.all(batch.map((origin) => this.route([origin, destination])))
-      durations.push(...routes.map((route) => route.durationSeconds))
-    }
-    return durations
+    const routes = await Promise.all(origins.map((origin) => this.route([origin, destination])))
+    return routes.map((route) => route.durationSeconds)
   }
 }
