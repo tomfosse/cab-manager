@@ -23,15 +23,15 @@ export type Equipment = (typeof EQUIPMENT)[number]
 
 export const CATEGORY_REQUIREMENTS: Record<
   VehicleCategoryCode,
-  { minSeats: number; equipment: readonly Equipment[] }
+  { minSeats: number; maxPassengers: number; equipment: readonly Equipment[] }
 > = {
-  standard: { minSeats: 4, equipment: [] },
-  comfort: { minSeats: 4, equipment: [] },
-  electric: { minSeats: 4, equipment: ['electric'] },
-  xl: { minSeats: 6, equipment: ['large_trunk'] },
-  access: { minSeats: 1, equipment: ['wheelchair_ramp'] },
-  family: { minSeats: 4, equipment: ['child_seat'] },
-  pet: { minSeats: 4, equipment: ['pet_friendly'] },
+  standard: { minSeats: 4, maxPassengers: 4, equipment: [] },
+  comfort: { minSeats: 4, maxPassengers: 4, equipment: [] },
+  electric: { minSeats: 4, maxPassengers: 4, equipment: ['electric'] },
+  xl: { minSeats: 6, maxPassengers: 7, equipment: ['large_trunk'] },
+  access: { minSeats: 1, maxPassengers: 3, equipment: ['wheelchair_ramp'] },
+  family: { minSeats: 4, maxPassengers: 4, equipment: ['child_seat'] },
+  pet: { minSeats: 4, maxPassengers: 4, equipment: ['pet_friendly'] },
 }
 
 export interface VehicleProfile {
