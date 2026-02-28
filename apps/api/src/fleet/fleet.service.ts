@@ -4,7 +4,7 @@ import {
   servesCategory,
   type VehicleCategoryCode,
 } from '@cab/types'
-import { blurPosition, type LatLng } from '@cab/utils'
+import type { LatLng } from '@cab/utils'
 import { Injectable } from '@nestjs/common'
 import { Prisma } from '@cab/database'
 import { Clock } from '../common/clock'
@@ -118,8 +118,11 @@ export class FleetService {
   async publicPositions(cooperativeId: string, point: LatLng, radiusMeters = 3_000) {
     const drivers = await this.availableAround(cooperativeId, point, radiusMeters, 15)
     return drivers.map((driver) => ({
-      position: blurPosition(driver.position),
-      heading: driver.heading === null ? null : Math.round(driver.heading / 45) * 45,
+      position: {
+        lat: Math.round(driver.position.lat * 1e5) / 1e5,
+        lng: Math.round(driver.position.lng * 1e5) / 1e5,
+      },
+      heading: driver.heading === null ? null : Math.round(driver.heading),
     }))
   }
 }
