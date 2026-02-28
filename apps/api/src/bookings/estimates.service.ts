@@ -12,6 +12,7 @@ import { ROUTING, type RoutingProvider } from '../routing/routing.provider'
 
 const ESTIMATE_TTL_MS = 15 * 60_000
 const AVAILABILITY_RADIUS = 6_000
+const ETA_CANDIDATES = 3
 
 @Injectable()
 export class EstimatesService {
@@ -64,29 +65,37 @@ export class EstimatesService {
       ? []
       : await this.fleet.availableAround(cooperativeId, input.pickup.position, AVAILABILITY_RADIUS)
     const enabled = new Map(cooperative.categories.map((category) => [category.code, category]))
-    const categories = await Promise.all(
-      VEHICLE_CATEGORIES.filter((code) => enabled.has(code)).map(async (code) => {
-        const requirement = CATEGORY_REQUIREMENTS[code]
-        const fits = input.passengers <= requirement.maxPassengers
-        const serving = fits ? this.fleet.serving(nearby, code, input.passengers, []) : []
-        const etas = await this.routing.durationsTo(
-          serving.slice(0, 5).map((driver) => driver.position),
-          input.pickup.position,
-        )
-        const fare = fareRange(tariff, {
-          ...trip,
-          supplementCents: enabled.get(code)?.supplementCents ?? 0,
-        })
-        return {
-          code,
-          seats: requirement.maxPassengers,
-          available: fits && (input.scheduledAt ? true : serving.length > 0),
-          pickupEtaSeconds: etas.length > 0 ? Math.min(...etas) : null,
-          fareMinCents: fare.minCents,
-          fareMaxCents: fare.maxCents,
-        }
-      }),
+    const offered = VEHICLE_CATEGORIES.filter((code) => enabled.has(code)).map((code) => {
+      const fits = input.passengers <= CATEGORY_REQUIREMENTS[code].maxPassengers
+      const serving = fits ? this.fleet.serving(nearby, code, input.passengers, []) : []
+      return { code, fits, serving: serving.slice(0, ETA_CANDIDATES) }
+    })
+    const candidates = [
+      ...new Map(
+        offered.flatMap(({ serving }) => serving).map((driver) => [driver.driverId, driver]),
+      ).values(),
+    ]
+    const durations = await this.routing.durationsTo(
+      candidates.map((driver) => driver.position),
+      input.pickup.position,
     )
+    const etaOf = new Map(candidates.map((driver, index) => [driver.driverId, durations[index]!]))
+    const categories = offered.map(({ code, fits, serving }) => {
+      const requirement = CATEGORY_REQUIREMENTS[code]
+      const etas = serving.map((driver) => etaOf.get(driver.driverId)!)
+      const fare = fareRange(tariff, {
+        ...trip,
+        supplementCents: enabled.get(code)?.supplementCents ?? 0,
+      })
+      return {
+        code,
+        seats: requirement.maxPassengers,
+        available: fits && (input.scheduledAt ? true : serving.length > 0),
+        pickupEtaSeconds: etas.length > 0 ? Math.min(...etas) : null,
+        fareMinCents: fare.minCents,
+        fareMaxCents: fare.maxCents,
+      }
+    })
 
     const saved = await this.prisma.client.fareEstimate.create({
       data: {
