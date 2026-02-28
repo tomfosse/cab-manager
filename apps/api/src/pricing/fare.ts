@@ -8,12 +8,16 @@ export interface TariffParameters {
   minimumCents: number
   nightStartsMinutes: number
   nightEndsMinutes: number
+  extraPassengerCents?: number
+  extraPassengerFrom?: number
 }
 
 export interface FareInput {
   distanceMeters: number
   durationSeconds: number
   localMinutes: number
+  passengers?: number
+  supplementCents?: number
 }
 
 const SLOW_SHARE = 0.15
@@ -34,15 +38,24 @@ function rawFare(tariff: TariffParameters, input: FareInput) {
   return tariff.pickupCents + distance + slow
 }
 
+function supplementsOf(tariff: TariffParameters, input: FareInput) {
+  const from = tariff.extraPassengerFrom ?? 5
+  const extraPassengers = Math.max(0, (input.passengers ?? 1) - from + 1)
+  return extraPassengers * (tariff.extraPassengerCents ?? 0) + (input.supplementCents ?? 0)
+}
+
 export function meterFare(tariff: TariffParameters, input: FareInput) {
-  return Math.max(tariff.minimumCents, Math.round(rawFare(tariff, input)))
+  return (
+    Math.max(tariff.minimumCents, Math.round(rawFare(tariff, input))) + supplementsOf(tariff, input)
+  )
 }
 
 export function fareRange(tariff: TariffParameters, input: FareInput) {
   const expected = rawFare(tariff, input)
+  const supplements = supplementsOf(tariff, input)
   return {
-    minCents: Math.max(tariff.minimumCents, roundToTenCents(expected * LOW_MARGIN)),
-    maxCents: Math.max(tariff.minimumCents, roundToTenCents(expected * HIGH_MARGIN)),
+    minCents: Math.max(tariff.minimumCents, roundToTenCents(expected * LOW_MARGIN)) + supplements,
+    maxCents: Math.max(tariff.minimumCents, roundToTenCents(expected * HIGH_MARGIN)) + supplements,
     night: isNight(tariff, input.localMinutes),
   }
 }

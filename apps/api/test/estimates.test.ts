@@ -1,6 +1,7 @@
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 import request from 'supertest'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { PrismaService } from '../src/database/prisma.service'
 import { createTestApp } from './app'
 import { resetDatabase } from './db'
 import {
@@ -56,6 +57,39 @@ describe('estimates', () => {
     expect(byCode.standard.pickupEtaSeconds).toBeGreaterThan(0)
     expect(byCode.xl).toMatchObject({ available: false, pickupEtaSeconds: null })
     expect(byCode.standard.fareMinCents).toBe(byCode.xl.fareMinCents)
+  })
+
+  it('only offers the categories that seat every passenger and adds their supplements', async () => {
+    const prisma = app.get(PrismaService).client
+    await prisma.tariffRule.updateMany({
+      where: { cooperativeId },
+      data: { extraPassengerCents: 250, extraPassengerFrom: 5 },
+    })
+    await prisma.vehicleCategory.updateMany({
+      where: { cooperativeId, code: 'xl' },
+      data: { supplementCents: 400 },
+    })
+    const scheduledAt = new Date(Date.now() + 2 * 3_600_000).toISOString()
+    const four = await estimate({
+      pickup: places.bellecour,
+      dropoff: places.partDieu,
+      passengers: 4,
+      scheduledAt,
+    }).expect(200)
+    const six = await estimate({
+      pickup: places.bellecour,
+      dropoff: places.partDieu,
+      passengers: 6,
+      scheduledAt,
+    }).expect(200)
+    const byCode = (body: { categories: { code: string }[] }) =>
+      Object.fromEntries(body.categories.map((category) => [category.code, category]))
+
+    expect(byCode(four.body).standard).toMatchObject({ seats: 4, available: true })
+    expect(byCode(six.body).standard).toMatchObject({ seats: 4, available: false })
+    expect(byCode(six.body).xl).toMatchObject({ seats: 7, available: true })
+    expect(byCode(four.body).xl.fareMinCents).toBe(byCode(four.body).standard.fareMinCents + 400)
+    expect(byCode(six.body).xl.fareMinCents).toBe(byCode(four.body).xl.fareMinCents + 2 * 250)
   })
 
   it('ignores drivers whose dossier is not approved', async () => {

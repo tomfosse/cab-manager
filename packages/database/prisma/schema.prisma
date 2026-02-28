@@ -306,13 +306,14 @@ model Vehicle {
 }
 
 model VehicleCategory {
-  id            String              @id @default(cuid())
-  cooperativeId String
-  code          VehicleCategoryCode
-  name          String
-  tagline       String
-  sortOrder     Int
-  enabled       Boolean             @default(true)
+  id              String              @id @default(cuid())
+  cooperativeId   String
+  code            VehicleCategoryCode
+  name            String
+  tagline         String
+  sortOrder       Int
+  supplementCents Int                 @default(0)
+  enabled         Boolean             @default(true)
 
   cooperative Cooperative @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
 
@@ -356,21 +357,23 @@ model DriverLocation {
 }
 
 model TariffRule {
-  id                 String    @id @default(cuid())
-  cooperativeId      String
-  version            String
-  label              String
-  source             String
-  effectiveFrom      DateTime
-  effectiveTo        DateTime?
-  pickupCents        Int
-  perKmDayCents      Int
-  perKmNightCents    Int
-  perHourSlowCents   Int
-  minimumCents       Int
-  nightStartsMinutes Int
-  nightEndsMinutes   Int
-  createdAt          DateTime  @default(now())
+  id                  String    @id @default(cuid())
+  cooperativeId       String
+  version             String
+  label               String
+  source              String
+  effectiveFrom       DateTime
+  effectiveTo         DateTime?
+  pickupCents         Int
+  perKmDayCents       Int
+  perKmNightCents     Int
+  perHourSlowCents    Int
+  minimumCents        Int
+  nightStartsMinutes  Int
+  nightEndsMinutes    Int
+  extraPassengerCents Int       @default(0)
+  extraPassengerFrom  Int       @default(5)
+  createdAt           DateTime  @default(now())
 
   cooperative Cooperative    @relation(fields: [cooperativeId], references: [id], onDelete: Cascade)
   estimates   FareEstimate[]
