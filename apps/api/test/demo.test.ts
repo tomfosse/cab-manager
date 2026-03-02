@@ -155,6 +155,42 @@ describe('demo sandboxes', () => {
     expect(view.body.activeRide.approach.at(-1)).toEqual(booking.body.pickup.position)
   })
 
+  it('offers a passenger booking to the visitor driver when on duty', async () => {
+    const sandbox = await openSandbox().expect(201)
+    const cooperativeId = sandbox.body.cooperativeId as string
+    const as = (role: 'passenger' | 'driver') => ({
+      authorization: `Bearer ${sandbox.body.sessions[role].accessToken}`,
+      'x-cooperative-id': cooperativeId,
+    })
+    await request(server())
+      .post('/api/v1/drivers/availability')
+      .set(as('driver'))
+      .send({ status: 'AVAILABLE' })
+      .expect(200)
+    const estimate = await request(server())
+      .post('/api/v1/rides/estimate')
+      .set(as('passenger'))
+      .send({ pickup: places.bellecour, dropoff: places.partDieu })
+      .expect(200)
+    const booking = await request(server())
+      .post('/api/v1/bookings')
+      .set(as('passenger'))
+      .send({
+        idempotencyKey: randomUUID(),
+        estimateId: estimate.body.id,
+        category: 'standard',
+        passengers: 1,
+        paymentMethod: 'CASH',
+      })
+      .expect(201)
+
+    const offer = await request(server())
+      .get('/api/v1/drivers/me/offer')
+      .set(as('driver'))
+      .expect(200)
+    expect(offer.body.bookingId).toBe(booking.body.id)
+  })
+
   it('limits how many sandboxes one visitor can open', async () => {
     for (let index = 0; index < 5; index++) await openSandbox().expect(201)
     await openSandbox().expect(429)

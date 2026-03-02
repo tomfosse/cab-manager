@@ -56,13 +56,20 @@ export class DispatchService implements OnModuleInit {
     return { ...policy, weights: { ...DEFAULT_WEIGHTS, ...(policy.weights as object) } }
   }
 
-  async search(bookingId: string) {
+  async search(bookingId: string): Promise<void> {
     const booking = await this.prisma.client.booking.findUnique({ where: { id: bookingId } })
     if (!booking || booking.status !== 'SEARCHING') return
     const pending = await this.prisma.client.dispatchOffer.count({
       where: { bookingId, status: 'PENDING' },
     })
     if (pending > 0) return
+
+    if (booking.dispatchRound === 0) {
+      const visitor = await this.demoVisitorFor(booking)
+      if (visitor) {
+        return this.offerTo(bookingId, visitor, 'Chauffeur de la démo servi en premier')
+      }
+    }
 
     const policy = await this.policyFor(booking.cooperativeId)
     const round = booking.dispatchRound + 1
@@ -136,7 +143,28 @@ export class DispatchService implements OnModuleInit {
     })
   }
 
-  async offerTo(bookingId: string, driverId: string, reason: string) {
+  private async demoVisitorFor(booking: Booking) {
+    const cooperative = await this.prisma.client.cooperative.findUnique({
+      where: { id: booking.cooperativeId },
+      select: { isDemo: true },
+    })
+    if (!cooperative?.isDemo) return null
+    const pickup = { lat: booking.pickupLat, lng: booking.pickupLng }
+    const nearby = await this.fleet.availableAround(
+      booking.cooperativeId,
+      pickup,
+      MAX_RADIUS_METERS,
+    )
+    const serving = this.fleet.serving(nearby, booking.category, booking.passengers, booking.needs)
+    if (serving.length === 0) return null
+    const visitor = await this.prisma.client.driver.findFirst({
+      where: { id: { in: serving.map((driver) => driver.driverId) }, isSimulated: false },
+      select: { id: true },
+    })
+    return visitor?.id ?? null
+  }
+
+  async offerTo(bookingId: string, driverId: string, reason: string): Promise<void> {
     const booking = await this.prisma.client.booking.findUnique({ where: { id: bookingId } })
     const driver = await this.prisma.client.driver.findUnique({ where: { id: driverId } })
     if (!booking || booking.status !== 'SEARCHING' || !driver?.lastLat || !driver.lastLng) {
