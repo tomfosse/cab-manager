@@ -1,7 +1,7 @@
 import type { StoredTokens, TokenStore } from '@cab/api-client'
 import { storage } from './storage'
 
-const TOKENS_KEY = 'cab.tokens'
+const TOKENS_KEY = 'cab.driver.tokens'
 
 export const tokenStore: TokenStore = {
   async read() {
