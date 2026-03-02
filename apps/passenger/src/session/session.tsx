@@ -11,6 +11,7 @@ import {
 } from 'react'
 import { config } from '../config'
 import { api, realtime, tenant } from './api'
+import { isInShowcase, listenToShowcase } from './showcase'
 import { storage } from './storage'
 import { tokenStore } from './token-store'
 
@@ -68,14 +69,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       ])
       if (expires && new Date(expires).getTime() < Date.now()) {
         await Promise.all([tokenStore.clear(), storage.remove(DEMO_KEY)])
-        if (!cancelled) setStatus('signed-out')
+        if (!cancelled && !isInShowcase()) setStatus('signed-out')
         return
       }
       setDemoExpiresAt(expires)
       try {
         await enter(slug ?? config.cooperative)
       } catch {
-        if (!cancelled) setStatus('signed-out')
+        if (!cancelled && !isInShowcase()) setStatus('signed-out')
       }
     }
     void restore()
@@ -104,6 +105,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setDemoExpiresAt(sandbox.expiresAt)
     await enter(sandbox.slug)
   }, [enter])
+
+  useEffect(
+    () =>
+      listenToShowcase((demo) => {
+        realtime.disconnect()
+        queryClient.clear()
+        void (async () => {
+          await api.auth.adopt(demo.session)
+          await storage.write(DEMO_KEY, demo.expiresAt)
+          setDemoExpiresAt(demo.expiresAt)
+          await enter(demo.slug)
+        })().catch(() => setStatus('signed-out'))
+      }),
+    [enter, queryClient],
+  )
 
   const signOut = useCallback(async () => {
     realtime.disconnect()
