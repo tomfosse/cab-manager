@@ -14,8 +14,8 @@ import { api, realtime, tenant } from './api'
 import { storage } from './storage'
 import { tokenStore } from './token-store'
 
-const COOPERATIVE_KEY = 'cab.cooperative'
-const DEMO_KEY = 'cab.demo-expires'
+const COOPERATIVE_KEY = 'cab.passenger.cooperative'
+const DEMO_KEY = 'cab.passenger.demo-expires'
 
 type Status = 'loading' | 'signed-out' | 'signed-in'
 
