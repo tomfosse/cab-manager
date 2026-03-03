@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Démo de Cab Manager : l’application client et l’application chauffeur d’une coopérative de taxis, côte à côte."
+    />
+    <meta name="theme-color" content="#e9ebee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#121418" media="(prefers-color-scheme: dark)" />
+    <title>Cab Manager, démo</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <header class="bar">
+      <div class="brand">
+        <span class="mark" aria-hidden="true"></span>
+        <div>
+          <p class="name">Cab Manager</p>
+          <p class="cooperative">Taxis de Rennes, démonstration</p>
+        </div>
+      </div>
+      <div class="views" role="radiogroup" aria-label="Téléphones affichés">
+        <span class="thumb" aria-hidden="true"></span>
+        <button type="button" role="radio" data-view="both" class="desktop-only">Les deux</button>
+        <button type="button" role="radio" data-view="client">Client</button>
+        <button type="button" role="radio" data-view="cab">Cab</button>
+      </div>
+      <div class="session">
+        <p class="expiry" aria-live="polite"></p>
+        <button type="button" class="renew">Nouvelle démo</button>
+      </div>
+    </header>
+
+    <main class="stage" data-view="both">
+      <p class="hint desktop-only">
+        Passez en service côté Cab, puis commandez une course côté Client : elle arrive sur l’autre
+        téléphone.
+      </p>
+      <p class="problem" role="alert" hidden></p>
+      <div class="phones">
+        <figure class="phone" data-app="client">
+          <div class="device">
+            <iframe title="Application client" allow="geolocation; screen-wake-lock"></iframe>
+          </div>
+          <figcaption>
+            <strong>Client</strong>
+            <span>Commande un taxi et le suit jusqu’à lui</span>
+          </figcaption>
+        </figure>
+        <figure class="phone" data-app="cab">
+          <div class="device">
+            <iframe title="Application chauffeur" allow="geolocation; screen-wake-lock"></iframe>
+          </div>
+          <figcaption>
+            <strong>Cab</strong>
+            <span>Reçoit la course, conduit et encaisse</span>
+          </figcaption>
+        </figure>
+      </div>
+    </main>
+
+    <section class="picker" aria-labelledby="picker-title" hidden>
+      <span class="mark" aria-hidden="true"></span>
+      <h1 id="picker-title">Quel côté voulez-vous essayer ?</h1>
+      <p class="lead">
+        Les deux applications partagent la même démo. Vous pourrez passer de l’une à l’autre à tout
+        moment.
+      </p>
+      <div class="choices">
+        <button type="button" data-pick="client">
+          <strong>Client</strong>
+          <span>Je commande un taxi et je le suis jusqu’à moi</span>
+        </button>
+        <button type="button" data-pick="cab">
+          <strong>Cab</strong>
+          <span>Je reçois la course, je conduis et j’encaisse</span>
+        </button>
+      </div>
+      <p class="note">La démo est fictive et s’efface au bout de deux heures.</p>
+    </section>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
