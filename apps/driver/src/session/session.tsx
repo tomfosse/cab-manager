@@ -64,13 +64,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false
     async function restore() {
+      if (isInShowcase()) return
       const [slug, expires] = await Promise.all([
         storage.read(COOPERATIVE_KEY),
         storage.read(DEMO_KEY),
       ])
       if (expires && new Date(expires).getTime() < Date.now()) {
         await Promise.all([tokenStore.clear(), storage.remove(DEMO_KEY)])
-        if (!cancelled && !isInShowcase()) setStatus('signed-out')
+        if (!cancelled) setStatus('signed-out')
         return
       }
       setDemoExpiresAt(expires)
@@ -78,7 +79,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await enter(slug ?? config.cooperative)
       } catch {
         tenant.cooperativeId = null
-        if (!cancelled && !isInShowcase()) setStatus('signed-out')
+        if (!cancelled) setStatus('signed-out')
       }
     }
     void restore()
@@ -121,9 +122,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         realtime.disconnect()
         queryClient.clear()
         void (async () => {
-          await api.auth.adopt(demo.session)
+          const [slug, tokens] = await Promise.all([
+            storage.read(COOPERATIVE_KEY),
+            tokenStore.read(),
+          ])
           await storage.write(DEMO_KEY, demo.expiresAt)
           setDemoExpiresAt(demo.expiresAt)
+          if (slug === demo.slug && tokens) {
+            try {
+              await enter(demo.slug)
+              return
+            } catch {
+              tenant.cooperativeId = null
+            }
+          }
+          await api.auth.adopt(demo.session)
           await enter(demo.slug)
         })().catch(() => setStatus('signed-out'))
       }),
