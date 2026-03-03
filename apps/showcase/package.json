@@ -1,0 +1,19 @@
+{
+  "name": "@cab/showcase",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5180",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 5180",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@expo-google-fonts/inter": "0.4.2"
+  },
+  "devDependencies": {
+    "vite": "7.3.8"
+  }
+}
