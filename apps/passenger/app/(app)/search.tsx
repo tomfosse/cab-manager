@@ -25,7 +25,8 @@ export default function SearchScreen() {
   const near = pickup?.position ?? cooperative.center
   const results = useQuery({
     queryKey: ['places', query, near.lat.toFixed(2), near.lng.toFixed(2)],
-    queryFn: ({ signal }) => searchPlaces(query, near, signal),
+    queryFn: ({ signal }) =>
+      searchPlaces(query, { near, city: cooperative.city, area: cooperative.serviceArea }, signal),
     enabled: query.length >= 3,
     staleTime: 60_000,
   })
@@ -92,7 +93,7 @@ export default function SearchScreen() {
             <Text tone="muted" style={styles.empty}>
               {results.isError
                 ? 'La recherche d’adresse ne répond pas, réessayez dans un instant'
-                : 'Aucune adresse trouvée, précisez le numéro ou la ville'}
+                : 'Aucune adresse trouvée dans la zone desservie, précisez le numéro ou la rue'}
             </Text>
           ) : null
         }

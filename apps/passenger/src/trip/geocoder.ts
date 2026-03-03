@@ -1,5 +1,5 @@
 import type { Place } from '@cab/schemas'
-import type { LatLng } from '@cab/utils'
+import { distanceMeters, isInsidePolygon, type LatLng } from '@cab/utils'
 
 const GEOCODER = 'https://data.geopf.fr/geocodage'
 
@@ -31,17 +31,31 @@ async function features(path: string, params: Record<string, string>, signal?: A
   return body.features.map(toPlace)
 }
 
-export function searchPlaces(query: string, near: LatLng | null, signal?: AbortSignal) {
-  return features(
-    'search',
-    {
-      q: query,
-      limit: '6',
-      autocomplete: '1',
-      ...(near ? { lat: String(near.lat), lon: String(near.lng) } : {}),
-    },
-    signal,
-  )
+const SHOWN_PLACES = 6
+
+export async function searchPlaces(
+  query: string,
+  around: { near: LatLng; city: string; area: readonly LatLng[] },
+  signal?: AbortSignal,
+) {
+  const { near, city, area } = around
+  const search = (q: string) =>
+    features(
+      'search',
+      { q, limit: '15', autocomplete: '1', lat: String(near.lat), lon: String(near.lng) },
+      signal,
+    )
+  const mentionsCity = query.toLowerCase().includes(city.toLowerCase())
+  const found = (
+    await Promise.all([search(query), mentionsCity ? [] : search(`${query} ${city}`)])
+  ).flat()
+  const unique = new Map(found.map((place) => [`${place.label}|${place.address}`, place]))
+  return [...unique.values()]
+    .filter((place) => area.length < 3 || isInsidePolygon(place.position, area))
+    .map((place) => ({ place, meters: distanceMeters(place.position, near) }))
+    .sort((left, right) => left.meters - right.meters)
+    .slice(0, SHOWN_PLACES)
+    .map(({ place }) => place)
 }
 
 export async function placeAt(point: LatLng): Promise<Place> {
