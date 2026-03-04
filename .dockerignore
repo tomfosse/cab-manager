@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/build
+**/.expo
+**/.turbo
+**/web-build
+**/*.log
+**/.env
+**/.env.*
+!**/.env.example
+packages/database/src/generated
+.git
