@@ -36,6 +36,9 @@ const config: ExpoConfig = {
     themeColor: '#101114',
     backgroundColor: '#FFFFFF',
   },
+  experiments: {
+    baseUrl: process.env.EXPO_BASE_URL ?? '',
+  },
   plugins: [
     'expo-router',
     'expo-secure-store',
