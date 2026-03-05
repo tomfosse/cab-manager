@@ -1,7 +1,7 @@
 import { space } from '@cab/design-tokens'
 import type { Booking } from '@cab/api-client'
 import { Button, Field, StatusPill, Text, TripLine } from '@cab/ui'
-import { formatCents, formatCentsRange } from '@cab/utils'
+import { formatCents, formatCentsRange, roundToTenCents } from '@cab/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -11,6 +11,11 @@ import { useSignedIn } from '../session/session'
 function centsFrom(text: string) {
   const value = Number(text.replace(/\s/g, '').replace(',', '.'))
   return Number.isFinite(value) && value > 0 ? Math.round(value * 100) : null
+}
+
+function meterExample(ride: Booking) {
+  const cents = roundToTenCents((ride.fareMinCents + ride.fareMaxCents) / 2)
+  return (cents / 100).toFixed(2).replace('.', ',')
 }
 
 export function RidePanel({ ride }: { ride: Booking }) {
@@ -98,7 +103,7 @@ export function RidePanel({ ride }: { ride: Booking }) {
         <>
           <Field
             label="Montant affiché au compteur"
-            placeholder="18,40"
+            placeholder={meterExample(ride)}
             value={meter}
             onChangeText={setMeter}
             keyboardType="decimal-pad"
