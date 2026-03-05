@@ -8,7 +8,7 @@ COPY . .
 RUN pnpm install --frozen-lockfile
 
 FROM deps AS api
-RUN pnpm turbo run build --filter=@cab/api...
+RUN DATABASE_URL=postgresql://build@localhost:5432/build pnpm turbo run build --filter=@cab/api...
 ENV NODE_ENV=production
 EXPOSE 3000
 CMD ["sh", "-c", "pnpm --filter @cab/database migrate:deploy && node apps/api/dist/main.js"]
@@ -16,7 +16,8 @@ CMD ["sh", "-c", "pnpm --filter @cab/database migrate:deploy && node apps/api/di
 FROM deps AS web-build
 ARG PUBLIC_URL
 ENV EXPO_PUBLIC_API_URL=$PUBLIC_URL EXPO_PUBLIC_DEMO=1 EXPO_NO_TELEMETRY=1
-RUN pnpm turbo run build --filter=@cab/passenger^... --filter=@cab/driver^...
+RUN DATABASE_URL=postgresql://build@localhost:5432/build \
+  pnpm turbo run build --filter=@cab/passenger^... --filter=@cab/driver^...
 RUN cd apps/passenger && EXPO_BASE_URL=/client npx expo export --platform web --output-dir dist
 RUN cd apps/driver && EXPO_BASE_URL=/cab npx expo export --platform web --output-dir dist
 RUN pnpm --filter @cab/showcase build
