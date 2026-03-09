@@ -12,7 +12,7 @@ import {
   TripLine,
   useTheme,
 } from '@cab/ui'
-import { formatCentsRange, formatDuration } from '@cab/utils'
+import { formatCentsRange, formatDuration, idempotencyKey } from '@cab/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Redirect, router } from 'expo-router'
 import { ArrowLeft, Minus, Plus } from 'lucide-react-native'
@@ -20,7 +20,6 @@ import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { codeOf, messageOf } from '../../src/lib/errors'
-import { idempotencyKey } from '../../src/lib/idempotency'
 import { config } from '../../src/config'
 import { useSignedIn } from '../../src/session/session'
 import { useTrip } from '../../src/trip/trip'
