@@ -159,7 +159,6 @@ export function FleetMap(props: FleetMapProps) {
     const focus = props.focus
     for (const pin of focusPins.current) pin.remove()
     focusPins.current = []
-    map.getSource<GeoJSONSource>('route')?.setData(lineOf(focus?.route ?? []))
     if (!focus) {
       frameTo(map, props.area ?? [], props.center)
       return
@@ -175,6 +174,11 @@ export function FleetMap(props: FleetMapProps) {
     frameTo(map, [focus.pickup, focus.dropoff, ...focus.route], props.center)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, focusId])
+
+  const route = props.focus?.route
+  useEffect(() => {
+    map?.getSource<GeoJSONSource>('route')?.setData(lineOf(route ?? []))
+  }, [map, route])
 
   useEffect(
     () => () => {
