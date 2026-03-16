@@ -173,9 +173,7 @@ export default function Reports() {
         <Figure
           label="Approche"
           value={stats ? formatMinutes(stats.approachSeconds.p50) : '–'}
-          detail={
-            stats ? `95 % sous ${formatMinutes(stats.approachSeconds.p95)}` : undefined
-          }
+          detail={stats ? `95 % sous ${formatMinutes(stats.approachSeconds.p95)}` : undefined}
         />
       </Panel>
 
