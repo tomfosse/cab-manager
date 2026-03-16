@@ -24,16 +24,11 @@ export function TopBar() {
 
   return (
     <View style={[styles.bar, { backgroundColor: colors.background, borderColor: colors.border }]}>
-      <View style={styles.brand}>
-        <View style={[styles.mark, { backgroundColor: colors.primary }]}>
-          <View style={[styles.sign, { backgroundColor: colors.accent }]} />
-        </View>
-        <View>
-          <Text weight="semibold">{cooperative.name}</Text>
-          <Text variant="caption" tone="muted">
-            Régulation
-          </Text>
-        </View>
+      <View>
+        <Text weight="semibold">{cooperative.name}</Text>
+        <Text variant="caption" tone="muted">
+          Régulation
+        </Text>
       </View>
 
       <ScrollView
@@ -101,15 +96,6 @@ const styles = StyleSheet.create({
     paddingVertical: space.md,
     borderBottomWidth: 1,
   },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  mark: {
-    width: 32,
-    height: 32,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sign: { width: 18, height: 8, borderRadius: 2 },
   navScroll: { flexGrow: 1, flexShrink: 1 },
   nav: { gap: space.xs, alignItems: 'center' },
   tab: {
