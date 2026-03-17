@@ -39,6 +39,7 @@ export async function openSandbox(): Promise<Sandbox> {
   try {
     response = await fetch(`${apiUrl}/api/v1/demo/sandboxes`, {
       method: 'POST',
+      credentials: 'omit',
       headers: { 'content-type': 'application/json' },
       body: '{}',
     })
