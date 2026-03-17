@@ -1,7 +1,12 @@
-import type { Place } from '@cab/schemas'
 import { distanceMeters, isInsidePolygon, type LatLng } from '@cab/utils'
 
 const GEOCODER = 'https://data.geopf.fr/geocodage'
+
+export interface GeocodedPlace {
+  label: string
+  address: string
+  position: LatLng
+}
 
 interface Feature {
   geometry: { coordinates: [number, number] }
@@ -14,7 +19,7 @@ interface Feature {
   }
 }
 
-function toPlace({ geometry, properties }: Feature): Place {
+function toPlace({ geometry, properties }: Feature): GeocodedPlace {
   const locality = [properties.postcode, properties.city].filter(Boolean).join(' ')
   const isTown = properties.type === 'municipality'
   return {
@@ -58,7 +63,7 @@ export async function searchPlaces(
     .map(({ place }) => place)
 }
 
-export async function placeAt(point: LatLng): Promise<Place> {
+export async function placeAt(point: LatLng): Promise<GeocodedPlace> {
   const found = await features('reverse', {
     lat: String(point.lat),
     lon: String(point.lng),

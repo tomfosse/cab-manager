@@ -6,7 +6,7 @@ export interface Session {
 export interface Sandbox {
   slug: string
   expiresAt: string
-  sessions: { passenger: Session; driver: Session }
+  sessions: { passenger: Session; driver: Session; operator: Session }
 }
 
 const STORED_KEY = 'cab.showcase.sandbox'

@@ -14,13 +14,7 @@
   </head>
   <body>
     <header class="bar">
-      <div class="brand">
-        <span class="mark" aria-hidden="true"></span>
-        <div>
-          <p class="name">Cab Manager</p>
-          <p class="cooperative">Taxis de Rennes, démonstration</p>
-        </div>
-      </div>
+      <p class="name">Cab Manager</p>
       <div class="views" role="radiogroup" aria-label="Téléphones affichés">
         <span class="thumb" aria-hidden="true"></span>
         <button type="button" role="radio" data-view="both" class="desktop-only">Les deux</button>
@@ -29,6 +23,7 @@
       </div>
       <div class="session">
         <p class="expiry" aria-live="polite"></p>
+        <button type="button" class="console">Back-office</button>
         <button type="button" class="renew">Nouvelle démo</button>
       </div>
     </header>
@@ -36,7 +31,7 @@
     <main class="stage" data-view="both">
       <p class="hint desktop-only">
         Passez en service côté Cab, puis commandez une course côté Client : elle arrive sur l’autre
-        téléphone.
+        téléphone. Le back-office suit la même démo depuis la régulation.
       </p>
       <p class="problem" role="alert" hidden></p>
       <div class="phones">
@@ -62,7 +57,6 @@
     </main>
 
     <section class="picker" aria-labelledby="picker-title" hidden>
-      <span class="mark" aria-hidden="true"></span>
       <h1 id="picker-title">Quel côté voulez-vous essayer ?</h1>
       <p class="lead">
         Les deux applications partagent la même démo. Vous pourrez passer de l’une à l’autre à tout

@@ -122,7 +122,7 @@ export function createApiClient(options: HttpOptions) {
         post<{ dossierStatus: string }>(`/admin/drivers/${driverId}/approve`),
       suspend: (driverId: string, reason: string) =>
         post<{ dossierStatus: string }>(`/admin/drivers/${driverId}/suspend`, { reason }),
-      tickets: () => get<Ticket[]>('/admin/support/tickets'),
+      tickets: (status?: Ticket['status']) => get<Ticket[]>('/admin/support/tickets', { status }),
       updateTicket: (id: string, status: Ticket['status']) =>
         http.request<Ticket>('PATCH', `/admin/support/tickets/${id}`, { body: { status } }),
       audit: (limit = 50) => get<AuditEntry[]>('/admin/audit', { limit }),

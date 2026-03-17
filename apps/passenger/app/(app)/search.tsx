@@ -1,4 +1,5 @@
 import { radius, space } from '@cab/design-tokens'
+import { placeAt, searchPlaces } from '@cab/maps'
 import type { Place } from '@cab/schemas'
 import { Field, Text, useTheme } from '@cab/ui'
 import { useQuery } from '@tanstack/react-query'
@@ -7,7 +8,6 @@ import { LocateFixed, MapPin } from 'lucide-react-native'
 import { useDeferredValue, useState } from 'react'
 import { FlatList, Pressable, StyleSheet, View } from 'react-native'
 import { useSignedIn } from '../../src/session/session'
-import { placeAt, searchPlaces } from '../../src/trip/geocoder'
 import { startingPoint } from '../../src/trip/locate'
 import { useTrip } from '../../src/trip/trip'
 

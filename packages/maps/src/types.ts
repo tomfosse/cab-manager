@@ -35,3 +35,37 @@ export function framingKey(frame: Framing) {
     ? `c:${round(frame.center.lat)}:${round(frame.center.lng)}`
     : `b:${round(frame.southWest.lat)}:${round(frame.southWest.lng)}:${round(frame.northEast.lat)}:${round(frame.northEast.lng)}`
 }
+
+export interface FleetVehicle {
+  id: string
+  position: LatLng
+  heading: number
+  busy: boolean
+}
+
+export interface FleetFocus {
+  id: string
+  pickup: LatLng
+  dropoff: LatLng
+  route: readonly LatLng[]
+}
+
+export interface FleetMapProps {
+  styleUrl: string
+  center: LatLng
+  area?: readonly LatLng[]
+  vehicles: readonly FleetVehicle[]
+  waiting?: readonly { id: string; position: LatLng }[]
+  focus?: FleetFocus | null
+  onSelectVehicle?: (id: string) => void
+}
+
+export function boundsOf(points: readonly LatLng[]) {
+  if (points.length < 2) return null
+  const lats = points.map((point) => point.lat)
+  const lngs = points.map((point) => point.lng)
+  return {
+    southWest: { lat: Math.min(...lats), lng: Math.min(...lngs) },
+    northEast: { lat: Math.max(...lats), lng: Math.max(...lngs) },
+  }
+}

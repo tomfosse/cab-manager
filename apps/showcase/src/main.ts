@@ -1,5 +1,6 @@
 import './style.css'
 import { loadFonts } from './fonts'
+import { BackOffice } from './back-office'
 import { currentSandbox, DemoUnavailable, openSandbox, type Sandbox } from './demo'
 import { type App, Frames } from './frames'
 
@@ -14,8 +15,10 @@ const picker = document.querySelector<HTMLElement>('.picker')!
 const views = document.querySelector<HTMLElement>('.views')!
 const expiry = document.querySelector<HTMLElement>('.expiry')!
 const renew = document.querySelector<HTMLButtonElement>('.renew')!
+const backOfficeLink = document.querySelector<HTMLButtonElement>('.console')!
 const problem = document.querySelector<HTMLElement>('.problem')!
 const frames = new Frames(stage)
+const backOffice = new BackOffice()
 
 let view: View = narrow.matches ? 'client' : 'both'
 
@@ -83,6 +86,7 @@ async function start(fresh: boolean) {
     const sandbox = fresh ? await openSandbox() : await currentSandbox()
     describe(sandbox)
     frames.share(sandbox)
+    backOffice.share(sandbox)
   } catch (error) {
     fail(error)
   } finally {
@@ -116,6 +120,7 @@ picker.addEventListener('click', (event) => {
 })
 
 renew.addEventListener('click', () => void start(true))
+backOfficeLink.addEventListener('click', () => backOffice.open())
 narrow.addEventListener('change', layout)
 window.addEventListener('resize', fit)
 

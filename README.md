@@ -47,13 +47,14 @@ JOBS_DRIVER=memory
 | `apps/api`       | NestJS API, websockets on `/realtime`                 | http://localhost:3000 |
 | `apps/passenger` | Passenger app (Expo, iOS, Android and web)            | http://localhost:8081 |
 | `apps/driver`    | Driver app (Expo)                                     | http://localhost:8082 |
+| `apps/admin`     | Cooperative back-office (Expo, web first)             | http://localhost:8083 |
 | `apps/showcase`  | Web page that runs both apps side by side on one demo | http://localhost:5180 |
 
-The showcase opens a demo sandbox and hands the passenger and driver sessions to the embedded apps. Point it at the local apps in `apps/showcase/.env.local` and allow its origin in `EXPO_PUBLIC_SHOWCASE_ORIGIN` and in the API `CORS_ORIGINS`.
+The showcase opens a demo sandbox and hands the passenger and driver sessions to the embedded apps, and the operator session to the back-office it opens in a new tab. Point it at the local apps in `apps/showcase/.env.local` and allow its origin in `EXPO_PUBLIC_SHOWCASE_ORIGIN` and in the API `CORS_ORIGINS`.
 
 ## Production
 
-`compose.prod.yaml` runs PostgreSQL, Redis, the API and a `web` container that serves the showcase on `/`, the passenger app on `/client/` and the driver app on `/cab/`, and proxies `/api` and `/realtime` to the API. Put a `.env` next to it with the API settings plus:
+`compose.prod.yaml` runs PostgreSQL, Redis, the API and a `web` container that serves the showcase on `/`, the passenger app on `/client/`, the driver app on `/cab/` and the back-office on `/admin/`, and proxies `/api` and `/realtime` to the API. Put a `.env` next to it with the API settings plus:
 
 ```bash
 POSTGRES_PASSWORD=a-long-random-password
