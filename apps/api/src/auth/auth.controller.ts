@@ -47,7 +47,10 @@ export class AuthController {
     const identity = await this.otp.verify(body)
     const user = await this.accounts.findOrCreate(identity, body)
     const issued = await this.sessions.open(user.id, request.headers['user-agent'])
-    return this.respond(request, reply, issued, user.id)
+    return this.respond(reply, issued, user.id, {
+      cookies: isWebClient(request),
+      secure: request.protocol === 'https',
+    })
   }
 
   @Public()
@@ -63,7 +66,10 @@ export class AuthController {
     const issued = await this.sessions.refresh(token)
     const auth = await this.sessions.resolve(issued.accessToken)
     if (!auth) throw unauthorized()
-    return this.respond(request, reply, issued, auth.userId)
+    return this.respond(reply, issued, auth.userId, {
+      cookies: isWebClient(request) && !body.refreshToken,
+      secure: request.protocol === 'https',
+    })
   }
 
   @Post('logout')
@@ -85,14 +91,13 @@ export class AuthController {
   }
 
   private async respond(
-    request: FastifyRequest,
     reply: FastifyReply,
     issued: IssuedSession,
     userId: string,
+    { cookies, secure }: { cookies: boolean; secure: boolean },
   ) {
     const profile = await this.accounts.profile(userId)
-    if (isWebClient(request)) {
-      const secure = request.protocol === 'https'
+    if (cookies) {
       reply
         .setCookie(SESSION_COOKIE, issued.accessToken, {
           httpOnly: true,
