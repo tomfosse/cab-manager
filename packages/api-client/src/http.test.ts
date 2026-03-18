@@ -86,6 +86,26 @@ describe('api client', () => {
     expect(onSignedOut).toHaveBeenCalled()
   })
 
+  it('drops stored tokens when a web refresh answers with cookies only', async () => {
+    const store = memoryStore({ accessToken: 'old', refreshToken: 'refresh-1' })
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(json(401, { code: 'unauthorized', message: 'Session expirée' }))
+      .mockResolvedValueOnce(json(200, { expiresAt: '' }))
+      .mockResolvedValueOnce(json(200, { user: { id: 'u1' }, memberships: [] }))
+    const api = createApiClient({
+      baseUrl: 'https://cab.example.com',
+      mode: 'web',
+      tokens: store,
+      fetch,
+    })
+
+    await api.users.me()
+    expect(store.value).toBeNull()
+    const replay = fetch.mock.calls[2] as unknown as [string, RequestInit]
+    expect(replay[1].headers).not.toHaveProperty('authorization')
+  })
+
   it('relies on cookies and the client header on the web', async () => {
     const fetch = vi.fn(async () => json(200, { challengeId: 'c1', expiresAt: '' }))
     const api = createApiClient({ baseUrl: 'https://cab.example.com', mode: 'web', fetch })
