@@ -3,6 +3,7 @@ import { palette } from '@cab/design-tokens'
 import type { LatLng } from '@cab/utils'
 import maplibregl, { type GeoJSONSource } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
+import { foldAttribution } from './attribution.web'
 import { lineOf, pinElement, taxiElement } from './markers.web'
 import { framing, framingKey, type RideMapProps } from './types'
 
@@ -64,6 +65,7 @@ export function RideMap(props: RideMapProps) {
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: { 'line-color': palette.anthracite, 'line-width': 4 },
       })
+      foldAttribution(created)
       setMap(created)
     })
     return () => {
