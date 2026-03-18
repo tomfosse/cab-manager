@@ -108,6 +108,21 @@ describe('authentication', () => {
       .expect(200)
   })
 
+  it('keeps tokens out of cookies for a web client that refreshes with its own token', async () => {
+    const session = await signIn(app, 'handoff@example.com')
+    const refreshed = await request(server())
+      .post('/api/v1/auth/refresh')
+      .set('x-cab-client', 'web')
+      .send({ refreshToken: session.refreshToken })
+      .expect(200)
+    expect(refreshed.headers['set-cookie']).toBeUndefined()
+    expect(refreshed.body.refreshToken).toEqual(expect.any(String))
+    await request(server())
+      .get('/api/v1/users/me')
+      .set('authorization', `Bearer ${refreshed.body.accessToken}`)
+      .expect(200)
+  })
+
   it('erases an account and closes its sessions', async () => {
     const session = await signIn(app, 'gone@example.com')
     const auth = { authorization: `Bearer ${session.accessToken}` }

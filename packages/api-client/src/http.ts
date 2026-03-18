@@ -129,7 +129,9 @@ export class Http {
       await this.forgetSession()
       return false
     }
-    await this.storeSession((await response.json()) as StoredTokens)
+    const session = (await response.json()) as Partial<StoredTokens>
+    if (session.accessToken) await this.storeSession(session)
+    else await this.forgetSession()
     return true
   }
 }
