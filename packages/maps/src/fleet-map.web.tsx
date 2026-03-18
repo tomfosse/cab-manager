@@ -3,6 +3,7 @@ import { palette } from '@cab/design-tokens'
 import type { LatLng } from '@cab/utils'
 import maplibregl, { type GeoJSONSource } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
+import { foldAttribution } from './attribution.web'
 import { lineOf, pinElement, taxiElement } from './markers.web'
 import { boundsOf, type FleetMapProps, type FleetVehicle } from './types'
 
@@ -91,6 +92,7 @@ export function FleetMap(props: FleetMapProps) {
         paint: { 'line-color': palette.anthracite, 'line-width': 4 },
       })
       frameTo(created, props.area ?? [], props.center)
+      foldAttribution(created)
       setMap(created)
     })
     return () => {
