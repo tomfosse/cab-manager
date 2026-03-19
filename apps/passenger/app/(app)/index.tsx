@@ -75,7 +75,10 @@ export default function Home() {
         style={styles.bottom}
         onLayout={(event) => setSheetHeight(event.nativeEvent.layout.height)}
       >
-        <Sheet style={{ paddingBottom: insets.bottom + space.xl }}>
+        <Sheet
+          style={{ paddingBottom: insets.bottom + space.xl }}
+          onOpen={() => router.push({ pathname: '/search', params: { field: 'dropoff' } })}
+        >
           {current.data ? (
             <Pressable
               accessibilityRole="button"
