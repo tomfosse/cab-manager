@@ -15,7 +15,7 @@ import {
 import { formatCentsRange, formatDuration, idempotencyKey } from '@cab/utils'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Redirect, router } from 'expo-router'
-import { ArrowLeft, Minus, Plus } from 'lucide-react-native'
+import { ArrowLeft, ChevronUp, Minus, Plus } from 'lucide-react-native'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -54,6 +54,7 @@ function Estimate() {
   const [passengers, setPassengers] = useState(1)
   const [picked, setPicked] = useState<VehicleCategoryCode | null>(null)
   const [payment, setPayment] = useState<(typeof PAYMENTS)[number]['value']>('CARD')
+  const [folded, setFolded] = useState(false)
   const [key] = useState(idempotencyKey)
 
   const estimate = useQuery({
@@ -99,6 +100,7 @@ function Estimate() {
   }
 
   const seatsLimit = Math.max(...offers.map((offer) => offer.seats), 4)
+  const showOptions = !folded || estimate.isError
 
   return (
     <View style={styles.screen}>
@@ -119,90 +121,123 @@ function Estimate() {
         style={styles.bottom}
         onLayout={(event) => setSheetHeight(event.nativeEvent.layout.height)}
       >
-        <Sheet style={{ paddingBottom: insets.bottom + space.xl, paddingHorizontal: 0 }}>
-          <View style={styles.padded}>
-            <TripLine pickup={pickup} dropoff={dropoff} />
-            {estimate.data ? (
-              <Text variant="caption" tone="muted" tabular>
-                {(estimate.data.distanceMeters / 1000).toLocaleString('fr-FR', {
-                  maximumFractionDigits: 1,
-                })}{' '}
-                km, environ {formatDuration(estimate.data.durationSeconds)} de trajet,{' '}
-                {estimate.data.tariffLabel}
-              </Text>
-            ) : null}
-          </View>
-
-          {estimate.isError ? (
-            <View style={[styles.padded, styles.message]}>
-              <Text tone="danger">{messageOf(estimate.error)}</Text>
-              <Button label="Réessayer" variant="secondary" onPress={() => estimate.refetch()} />
-            </View>
-          ) : (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.cards}
-              accessibilityRole="radiogroup"
-              accessibilityLabel="Catégorie de véhicule"
-            >
-              {estimate.isPending
-                ? [0, 1, 2].map((index) => (
-                    <View
-                      key={index}
-                      style={[styles.placeholder, { backgroundColor: colors.surface }]}
-                    />
-                  ))
-                : offers.map((offer) => (
-                    <CategoryCard
-                      key={offer.code}
-                      code={offer.code}
-                      name={offer.name}
-                      tagline={offer.tagline}
-                      seats={offer.seats}
-                      pickupEtaSeconds={offer.pickupEtaSeconds}
-                      fareMinCents={offer.fareMinCents}
-                      fareMaxCents={offer.fareMaxCents}
-                      available={offer.available && offer.seats >= passengers}
-                      selected={selected?.code === offer.code}
-                      onSelect={() => setPicked(offer.code)}
-                    />
-                  ))}
-            </ScrollView>
-          )}
-
-          <View style={styles.padded}>
-            <View style={styles.row}>
-              <Text weight="medium">Passagers</Text>
-              <View style={styles.stepper}>
-                <Stepper
-                  label="Un passager de moins"
-                  disabled={passengers <= 1}
-                  onPress={() => setPassengers((count) => count - 1)}
-                >
-                  <Minus size={18} color={colors.text} />
-                </Stepper>
-                <Text weight="semibold" tabular style={styles.count}>
-                  {passengers}
-                </Text>
-                <Stepper
-                  label="Un passager de plus"
-                  disabled={passengers >= seatsLimit}
-                  onPress={() => setPassengers((count) => count + 1)}
-                >
-                  <Plus size={18} color={colors.text} />
-                </Stepper>
+        <Sheet
+          style={{ paddingBottom: insets.bottom + space.xl, paddingHorizontal: 0 }}
+          onSwipeDown={showOptions ? () => setFolded(true) : undefined}
+          onSwipeUp={showOptions ? undefined : () => setFolded(false)}
+        >
+          {showOptions ? (
+            <>
+              <View style={styles.padded}>
+                <TripLine pickup={pickup} dropoff={dropoff} />
+                {estimate.data ? (
+                  <Text variant="caption" tone="muted" tabular>
+                    {(estimate.data.distanceMeters / 1000).toLocaleString('fr-FR', {
+                      maximumFractionDigits: 1,
+                    })}{' '}
+                    km, environ {formatDuration(estimate.data.durationSeconds)} de trajet,{' '}
+                    {estimate.data.tariffLabel}
+                  </Text>
+                ) : null}
               </View>
-            </View>
-            <ChoiceChips
-              label="Paiement"
-              options={PAYMENTS}
-              value={payment}
-              onChange={setPayment}
-            />
-            <Text variant="caption" tone="muted">
-              {PAYMENT_NOTES[payment]}
-            </Text>
+
+              {estimate.isError ? (
+                <View style={[styles.padded, styles.message]}>
+                  <Text tone="danger">{messageOf(estimate.error)}</Text>
+                  <Button
+                    label="Réessayer"
+                    variant="secondary"
+                    onPress={() => estimate.refetch()}
+                  />
+                </View>
+              ) : (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.cards}
+                  accessibilityRole="radiogroup"
+                  accessibilityLabel="Catégorie de véhicule"
+                >
+                  {estimate.isPending
+                    ? [0, 1, 2].map((index) => (
+                        <View
+                          key={index}
+                          style={[styles.placeholder, { backgroundColor: colors.surface }]}
+                        />
+                      ))
+                    : offers.map((offer) => (
+                        <CategoryCard
+                          key={offer.code}
+                          code={offer.code}
+                          name={offer.name}
+                          tagline={offer.tagline}
+                          seats={offer.seats}
+                          pickupEtaSeconds={offer.pickupEtaSeconds}
+                          fareMinCents={offer.fareMinCents}
+                          fareMaxCents={offer.fareMaxCents}
+                          available={offer.available && offer.seats >= passengers}
+                          selected={selected?.code === offer.code}
+                          onSelect={() => setPicked(offer.code)}
+                        />
+                      ))}
+                </ScrollView>
+              )}
+            </>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Afficher les options de la course"
+              onPress={() => setFolded(false)}
+              style={[styles.padded, styles.summary]}
+            >
+              <View style={styles.grow}>
+                <Text weight="medium" numberOfLines={1}>
+                  Vers {dropoff.label}
+                </Text>
+                <Text variant="caption" tone="muted" numberOfLines={1}>
+                  {passengers} passager{passengers > 1 ? 's' : ''},{' '}
+                  {PAYMENTS.find((option) => option.value === payment)?.label.toLowerCase()}
+                </Text>
+              </View>
+              <ChevronUp size={20} color={colors.textMuted} />
+            </Pressable>
+          )}
+          <View style={styles.padded}>
+            {showOptions ? (
+              <>
+                <View style={styles.row}>
+                  <Text weight="medium">Passagers</Text>
+                  <View style={styles.stepper}>
+                    <Stepper
+                      label="Un passager de moins"
+                      disabled={passengers <= 1}
+                      onPress={() => setPassengers((count) => count - 1)}
+                    >
+                      <Minus size={18} color={colors.text} />
+                    </Stepper>
+                    <Text weight="semibold" tabular style={styles.count}>
+                      {passengers}
+                    </Text>
+                    <Stepper
+                      label="Un passager de plus"
+                      disabled={passengers >= seatsLimit}
+                      onPress={() => setPassengers((count) => count + 1)}
+                    >
+                      <Plus size={18} color={colors.text} />
+                    </Stepper>
+                  </View>
+                </View>
+                <ChoiceChips
+                  label="Paiement"
+                  options={PAYMENTS}
+                  value={payment}
+                  onChange={setPayment}
+                />
+                <Text variant="caption" tone="muted">
+                  {PAYMENT_NOTES[payment]}
+                </Text>
+              </>
+            ) : null}
             {book.isError ? (
               <Text tone="danger" accessibilityLiveRegion="polite">
                 {messageOf(book.error)}
@@ -260,6 +295,8 @@ const styles = StyleSheet.create({
   back: { position: 'absolute', left: space.lg },
   bottom: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   padded: { paddingHorizontal: space.xl, gap: space.md },
+  summary: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
+  grow: { flex: 1, gap: space.xxs },
   message: { alignItems: 'flex-start' },
   cards: { paddingHorizontal: space.xl, gap: space.md },
   placeholder: { width: 232, height: 236, borderRadius: radius.lg },
