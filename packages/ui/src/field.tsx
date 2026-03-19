@@ -1,5 +1,5 @@
 import { fontFamily, radius, space, touchTarget, typeScale } from '@cab/design-tokens'
-import { useId } from 'react'
+import { useId, type Ref } from 'react'
 import { Platform, StyleSheet, TextInput, View, type TextInputProps } from 'react-native'
 import { Text } from './text'
 import { useTheme } from './theme'
@@ -8,9 +8,10 @@ export interface FieldProps extends TextInputProps {
   label: string
   error?: string | null
   hint?: string
+  ref?: Ref<TextInput>
 }
 
-export function Field({ label, error, hint, style, ...props }: FieldProps) {
+export function Field({ label, error, hint, style, ref, ...props }: FieldProps) {
   const { colors } = useTheme()
   const id = useId()
   return (
@@ -19,6 +20,7 @@ export function Field({ label, error, hint, style, ...props }: FieldProps) {
         {label}
       </Text>
       <TextInput
+        ref={ref}
         accessibilityLabelledBy={id}
         accessibilityLabel={label}
         placeholderTextColor={colors.textFaint}
