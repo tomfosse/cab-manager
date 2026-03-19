@@ -23,7 +23,10 @@ export default function SignedInLayout() {
         }}
       >
         <Stack.Screen name="index" />
-        <Stack.Screen name="search" options={{ headerShown: true, title: 'Itinéraire' }} />
+        <Stack.Screen
+          name="search"
+          options={{ headerShown: true, title: 'Itinéraire', animation: 'fade' }}
+        />
         <Stack.Screen name="estimate" />
         <Stack.Screen name="ride/[id]" />
         <Stack.Screen name="history" options={{ headerShown: true, title: 'Mes courses' }} />
