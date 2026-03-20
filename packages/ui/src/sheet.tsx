@@ -17,7 +17,8 @@ const SWIPE_DISTANCE = 48
 const SWIPE_SPEED = 0.5
 const RESISTANCE = 0.15
 const useNativeDriver = Platform.OS !== 'web'
-const webGestures = Platform.OS === 'web' ? ({ touchAction: 'pan-x' } as ViewStyle) : null
+const webGestures =
+  Platform.OS === 'web' ? ({ touchAction: 'pan-x', userSelect: 'none' } as ViewStyle) : null
 
 export interface SheetProps {
   children: ReactNode
