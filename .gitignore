@@ -17,3 +17,5 @@ android
 .DS_Store
 packages/database/src/generated
 .env.test
+
+osrm-data/

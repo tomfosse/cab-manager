@@ -47,6 +47,14 @@ services:
       redis:
         condition: service_healthy
 
+  osrm:
+    image: ${OSRM_IMAGE:-ghcr.io/project-osrm/osrm-backend:v6.0.0}
+    profiles: [routing]
+    restart: unless-stopped
+    command: ['osrm-routed', '--algorithm', 'mld', '--max-viaroute-size', '50', '/data/region.osrm']
+    volumes:
+      - ${OSRM_DATA:-./osrm-data}:/data:ro
+
   web:
     build:
       context: .
