@@ -3,7 +3,7 @@ import { palette } from '@cab/design-tokens'
 import type { LatLng } from '@cab/utils'
 import maplibregl, { type GeoJSONSource } from 'maplibre-gl'
 import { useEffect, useRef, useState } from 'react'
-import { foldAttribution } from './attribution.web'
+import { foldAttribution, liftAttribution } from './attribution.web'
 import { lineOf, pinElement, taxiElement } from './markers.web'
 import { framing, framingKey, type RideMapProps } from './types'
 
@@ -74,6 +74,10 @@ export function RideMap(props: RideMapProps) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  useEffect(() => {
+    if (map) liftAttribution(map, bottom)
+  }, [map, bottom])
 
   useEffect(() => {
     const source = map?.getSource<GeoJSONSource>('route')

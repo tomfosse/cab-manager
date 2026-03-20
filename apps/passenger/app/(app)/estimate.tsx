@@ -17,12 +17,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Redirect, router } from 'expo-router'
 import { ArrowLeft, ChevronUp, Minus, Plus } from 'lucide-react-native'
 import { useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Platform, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { codeOf, messageOf } from '../../src/lib/errors'
 import { config } from '../../src/config'
 import { useSignedIn } from '../../src/session/session'
 import { useTrip } from '../../src/trip/trip'
+
+const horizontalOnly = Platform.OS === 'web' ? ({ touchAction: 'pan-x' } as ViewStyle) : undefined
 
 const PAYMENTS = [
   { value: 'CARD', label: 'Carte bancaire' },
@@ -154,6 +156,7 @@ function Estimate() {
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
+                  style={horizontalOnly}
                   contentContainerStyle={styles.cards}
                   accessibilityRole="radiogroup"
                   accessibilityLabel="Catégorie de véhicule"
