@@ -67,3 +67,22 @@ docker compose -f compose.prod.yaml up -d --build
 ```
 
 The API applies pending migrations when it starts. A reverse proxy with TLS in front of `127.0.0.1:WEB_PORT` completes the setup.
+
+### Road routing
+
+Routes drawn on the maps come from the same OpenStreetMap data as the map tiles, through an [OSRM](https://project-osrm.org) server in the `routing` profile. Build its data once from a [Geofabrik](https://download.geofabrik.de) extract, then rerun the script to refresh it:
+
+```bash
+OSRM_DATA=/srv/cab/osrm OSRM_REGION=europe/france/bretagne ./docker/osrm/prepare.sh
+```
+
+and add to `.env`:
+
+```bash
+COMPOSE_PROFILES=routing
+OSRM_DATA=/srv/cab/osrm
+ROUTING_PROVIDER=osrm
+OSRM_URL=http://osrm:5000
+```
+
+After a refresh, `docker compose -f compose.prod.yaml restart osrm` loads the new data. `ROUTING_PROVIDER=geoplateforme` uses the IGN routing service instead, without a server to run.
