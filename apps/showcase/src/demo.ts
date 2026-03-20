@@ -34,7 +34,7 @@ function remember(sandbox: Sandbox) {
   }
 }
 
-export async function openSandbox(): Promise<Sandbox> {
+async function openSandbox(): Promise<Sandbox> {
   let response: Response
   try {
     response = await fetch(`${apiUrl}/api/v1/demo/sandboxes`, {

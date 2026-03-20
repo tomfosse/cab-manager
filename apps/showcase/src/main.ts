@@ -1,7 +1,7 @@
 import './style.css'
 import { loadFonts } from './fonts'
 import { BackOffice } from './back-office'
-import { currentSandbox, DemoUnavailable, openSandbox, type Sandbox } from './demo'
+import { currentSandbox, DemoUnavailable, type Sandbox } from './demo'
 import { type App, Frames } from './frames'
 
 type View = 'both' | App
@@ -14,7 +14,6 @@ const stage = document.querySelector<HTMLElement>('.stage')!
 const picker = document.querySelector<HTMLElement>('.picker')!
 const views = document.querySelector<HTMLElement>('.views')!
 const expiry = document.querySelector<HTMLElement>('.expiry')!
-const renew = document.querySelector<HTMLButtonElement>('.renew')!
 const backOfficeLink = document.querySelector<HTMLButtonElement>('.console')!
 const problem = document.querySelector<HTMLElement>('.problem')!
 const frames = new Frames(stage)
@@ -79,18 +78,15 @@ function fail(error: unknown) {
     error instanceof DemoUnavailable ? error.message : 'La démo n’a pas pu démarrer'
 }
 
-async function start(fresh: boolean) {
-  renew.disabled = true
+async function start() {
   problem.hidden = true
   try {
-    const sandbox = fresh ? await openSandbox() : await currentSandbox()
+    const sandbox = await currentSandbox()
     describe(sandbox)
     frames.share(sandbox)
     backOffice.share(sandbox)
   } catch (error) {
     fail(error)
-  } finally {
-    renew.disabled = false
   }
 }
 
@@ -119,11 +115,10 @@ picker.addEventListener('click', (event) => {
   layout()
 })
 
-renew.addEventListener('click', () => void start(true))
 backOfficeLink.addEventListener('click', () => backOffice.open())
 narrow.addEventListener('change', layout)
 window.addEventListener('resize', fit)
 
 loadFonts()
 layout()
-void start(false)
+void start()
