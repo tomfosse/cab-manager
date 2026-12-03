@@ -18,7 +18,14 @@
       "passThroughEnv": ["DATABASE_URL"]
     },
     "test": {
-      "dependsOn": ["^build"]
+      "dependsOn": ["^build"],
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "REDIS_URL",
+        "SESSION_SECRET",
+        "CORS_ORIGINS",
+        "JOBS_DRIVER"
+      ]
     }
   }
 }
