@@ -43,7 +43,7 @@ jobs:
       CORS_ORIGINS: http://localhost:8081
       JOBS_DRIVER: memory
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
